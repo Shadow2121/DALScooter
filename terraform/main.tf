@@ -1,7 +1,3 @@
-provider "aws" {
-  region = "us-east-1"
-}
-
 # DynamoDB table for storing user authentication data
 resource "aws_dynamodb_table" "user_auth_table" {
   name           = "user_auth_table"
