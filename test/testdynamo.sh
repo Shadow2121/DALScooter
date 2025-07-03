@@ -24,7 +24,7 @@ aws dynamodb put-item \
           }
         }
       ]
-    }
+    },
+    "caesar_shift": {"N": "3"}
   }' \
   --region us-east-1
-
