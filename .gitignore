@@ -43,3 +43,7 @@ override.tf.json
 
 # MacOS
 .DS_Store
+
+# .sh
+aws_cli.sh
+*.zip
