@@ -1,0 +1,17 @@
+# modules/cognito/outputs.tf
+# Outputs for use in other modules and front-end
+
+output "user_pool_id" {
+  description = "ID of the Cognito User Pool"
+  value       = aws_cognito_user_pool.dalscooter_user_pool.id
+}
+
+output "client_id" {
+  description = "ID of the Cognito User Pool Client"
+  value       = aws_cognito_user_pool_client.dalscooter_client.id
+}
+
+output "user_pool_arn" {
+  description = "ARN of the Cognito User Pool"
+  value       = aws_cognito_user_pool.dalscooter_user_pool.arn
+}
