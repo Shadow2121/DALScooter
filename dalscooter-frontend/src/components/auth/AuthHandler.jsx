@@ -57,6 +57,43 @@ function AuthHandler({ className }) {
       });
   }, []);
 
+  const handleSignUp = async (e) => {
+    e.preventDefault();
+    if (questions.some(q => !q.question || !q.answer)) {
+      setError('All questions and answers are required.');
+      return;
+    }
+    try {
+      await Auth.signUp({
+        username: email,
+        password,
+        attributes: {
+          email,
+          name,
+          'custom:userType': userType,
+          'custom:questions': JSON.stringify(questions)
+        }
+      });
+      setSuccess('Registration successful! Please check your email for the verification code.');
+      setView('verify');
+    } catch (err) {
+      console.error('SignUp error:', err);
+      setError(err.message || 'Registration failed. Please try again.');
+    }
+  };
+
+  const handleVerify = async (e) => {
+    e.preventDefault();
+    try {
+      await Auth.confirmSignUp(email, verificationCode);
+      setSuccess('Email verified! Please log in.');
+      setView('login');
+    } catch (err) {
+      console.error('Verify error:', err);
+      setError(err.message || 'Verification failed. Please check the code.');
+    }
+  };
+
   const handleSignIn = async (e) => {
     e.preventDefault();
     console.log('Initiating Auth.signIn with:', {

@@ -1,5 +1,5 @@
 # modules/lambda/main.tf
-# Configures Lambda functions and IAM roles for authentication and notifications.
+# Configures Lambda functions and IAM roles for authentication, notifications, and application logic.
 
 # IAM role for all Lambda functions
 resource "aws_iam_role" "auth_lambda_exec_role" {
@@ -30,9 +30,19 @@ resource "aws_iam_role_policy" "auth_lambda_policy" {
           "dynamodb:GetItem",
           "dynamodb:PutItem",
           "dynamodb:UpdateItem",
-          "dynamodb:Query"
+          "dynamodb:Query",
+          "dynamodb:Scan", # Added Scan for admin functions, if needed
+          "dynamodb:DeleteItem" # If there are delete operations
         ]
-        Resource = var.dynamodb_table_arn
+        Resource = [
+          var.user_auth_table_arn,
+          var.bikes_table_arn,
+          "${var.bikes_table_arn}/index/*", # For GSI access
+          var.bookings_table_arn,
+          "${var.bookings_table_arn}/index/*", # For GSI access
+          var.feedback_table_arn,
+          "${var.feedback_table_arn}/index/*" # For GSI access
+        ]
       },
       {
         Effect = "Allow"
@@ -52,122 +62,230 @@ resource "aws_iam_role_policy" "auth_lambda_policy" {
   })
 }
 
-# Lambda function: DefineAuthChallenge
 resource "aws_lambda_function" "define_auth_challenge" {
-  filename         = "lambda_functions/define_auth_challenge.zip"
+  filename         = "lambda_functions/authentication/define_auth_challenge.zip"
   function_name    = "DefineAuthChallenge"
   role             = aws_iam_role.auth_lambda_exec_role.arn
   handler          = "define_auth_challenge.lambda_handler"
   runtime          = "python3.11"
-  source_code_hash = filebase64sha256("lambda_functions/define_auth_challenge.zip")
+  source_code_hash = filebase64sha256("lambda_functions/authentication/define_auth_challenge.zip")
 }
 
 resource "aws_lambda_permission" "define_auth_challenge_permission" {
-  statement_id  = "AllowCognitoInvoke"
+  statement_id  = "AllowCognitoInvokeDefineAuth"
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.define_auth_challenge.function_name
   principal     = "cognito-idp.amazonaws.com"
-  source_arn    = var.user_pool_arn
+  # source_arn is intentionally omitted here to resolve circular dependency
 }
 
-# Lambda function: CreateAuthChallenge
 resource "aws_lambda_function" "create_auth_challenge" {
-  filename         = "lambda_functions/create_auth_challenge.zip"
+  filename         = "lambda_functions/authentication/create_auth_challenge.zip"
   function_name    = "CreateAuthChallenge"
   role             = aws_iam_role.auth_lambda_exec_role.arn
   handler          = "create_auth_challenge.lambda_handler"
   runtime          = "python3.11"
-  source_code_hash = filebase64sha256("lambda_functions/create_auth_challenge.zip")
+  source_code_hash = filebase64sha256("lambda_functions/authentication/create_auth_challenge.zip")
   environment {
     variables = {
-      DDB_TABLE = var.dynamodb_table_name
+      DDB_TABLE = var.user_auth_table_name
     }
   }
 }
 
 resource "aws_lambda_permission" "create_auth_challenge_permission" {
-  statement_id  = "AllowCognitoInvoke"
+  statement_id  = "AllowCognitoInvokeCreateAuth"
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.create_auth_challenge.function_name
   principal     = "cognito-idp.amazonaws.com"
-  source_arn    = var.user_pool_arn
+  # source_arn is intentionally omitted here to resolve circular dependency
 }
 
-# Lambda function: VerifyAuthChallengeResponse
 resource "aws_lambda_function" "verify_auth_challenge" {
-  filename         = "lambda_functions/verify_auth_challenge.zip"
+  filename         = "lambda_functions/authentication/verify_auth_challenge.zip"
   function_name    = "VerifyAuthChallenge"
   role             = aws_iam_role.auth_lambda_exec_role.arn
   handler          = "verify_auth_challenge.lambda_handler"
   runtime          = "python3.11"
-  source_code_hash = filebase64sha256("lambda_functions/verify_auth_challenge.zip")
+  source_code_hash = filebase64sha256("lambda_functions/authentication/verify_auth_challenge.zip")
 }
 
 resource "aws_lambda_permission" "verify_auth_challenge_permission" {
-  statement_id  = "AllowCognitoInvoke"
+  statement_id  = "AllowCognitoInvokeVerifyAuth"
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.verify_auth_challenge.function_name
   principal     = "cognito-idp.amazonaws.com"
-  source_arn    = var.user_pool_arn
+  # source_arn is intentionally omitted here to resolve circular dependency
 }
 
-# Lambda function: StoreQuestions
 resource "aws_lambda_function" "store_questions" {
-  filename         = "lambda_functions/store_questions.zip"
+  filename         = "lambda_functions/authentication/store_questions.zip"
   function_name    = "StoreQuestions"
   role             = aws_iam_role.auth_lambda_exec_role.arn
   handler          = "store_questions.lambda_handler"
   runtime          = "python3.11"
-  source_code_hash = filebase64sha256("lambda_functions/store_questions.zip")
+  source_code_hash = filebase64sha256("lambda_functions/authentication/store_questions.zip")
   environment {
     variables = {
-      DDB_TABLE = var.dynamodb_table_name
+      DDB_TABLE = var.user_auth_table_name
     }
   }
 }
 
-# Lambda function: PostConfirmation
 resource "aws_lambda_function" "post_confirmation" {
-  filename         = "lambda_functions/post_confirmation.zip"
+  filename         = "lambda_functions/authentication/post_confirmation.zip"
   function_name    = "PostConfirmation"
   role             = aws_iam_role.auth_lambda_exec_role.arn
   handler          = "post_confirmation.lambda_handler"
   runtime          = "python3.11"
-  source_code_hash = filebase64sha256("lambda_functions/post_confirmation.zip")
+  source_code_hash = filebase64sha256("lambda_functions/authentication/post_confirmation.zip")
 }
 
 resource "aws_lambda_permission" "post_confirmation_permission" {
-  statement_id  = "AllowCognitoInvoke"
+  statement_id  = "AllowCognitoInvokePostConfirm"
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.post_confirmation.function_name
   principal     = "cognito-idp.amazonaws.com"
-  source_arn    = var.user_pool_arn
+  # source_arn is intentionally omitted here to resolve circular dependency
 }
 
-# Lambda function: PostAuthentication
 resource "aws_lambda_function" "post_authentication" {
-  filename         = "lambda_functions/post_authentication.zip"
+  filename         = "lambda_functions/authentication/post_authentication.zip"
   function_name    = "PostAuthentication"
   role             = aws_iam_role.auth_lambda_exec_role.arn
   handler          = "post_authentication.lambda_handler"
   runtime          = "python3.11"
-  source_code_hash = filebase64sha256("lambda_functions/post_authentication.zip")
+  source_code_hash = filebase64sha256("lambda_functions/authentication/post_authentication.zip")
 }
 
 resource "aws_lambda_permission" "post_authentication_permission" {
-  statement_id  = "AllowCognitoInvoke"
+  statement_id  = "AllowCognitoInvokePostAuth"
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.post_authentication.function_name
   principal     = "cognito-idp.amazonaws.com"
-  source_arn    = var.user_pool_arn
+  # source_arn is intentionally omitted here to resolve circular dependency
 }
 
-# Lambda function: Notification
 resource "aws_lambda_function" "notification" {
-  filename         = "lambda_functions/notification.zip"
+  filename         = "lambda_functions/authentication/notification.zip"
   function_name    = "Notification"
   role             = aws_iam_role.auth_lambda_exec_role.arn
   handler          = "notification.lambda_handler"
   runtime          = "python3.11"
-  source_code_hash = filebase64sha256("lambda_functions/notification.zip")
+  source_code_hash = filebase64sha256("lambda_functions/authentication/notification.zip")
+}
+
+# NEW LAMBDA FUNCTIONS FOR BIKE FRANCHISE / ADMIN MODULE
+
+# Lambda for POST /bikes (add_bike)
+resource "aws_lambda_function" "add_bike_lambda" {
+  function_name = "dals_add_bike"
+  handler       = "add_bike.lambda_handler"
+  runtime       = "python3.11"
+  filename      = "lambda_functions/bikes/add_bike.zip"
+  source_code_hash = filebase64sha256("lambda_functions/bikes/add_bike.zip")
+  timeout       = 30
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      BIKES_TABLE_NAME = var.bikes_table_name
+    }
+  }
+
+  tags = {
+    Name = "dals_add_bike_lambda"
+  }
+}
+
+# Lambda for PUT /bikes/{bike_id} (update_bike)
+resource "aws_lambda_function" "update_bike_lambda" {
+  function_name = "dals_update_bike"
+  handler       = "update_bike.lambda_handler"
+  runtime       = "python3.11"
+  filename      = "lambda_functions/bikes/update_bike.zip"
+  source_code_hash = filebase64sha256("lambda_functions/bikes/update_bike.zip")
+  timeout       = 30
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      BIKES_TABLE_NAME = var.bikes_table_name
+    }
+  }
+
+  tags = {
+    Name = "dals_update_bike_lambda"
+  }
+}
+
+# Lambda for GET /bikes/availability (get_bike_availability)
+resource "aws_lambda_function" "get_bike_availability_lambda" {
+  function_name = "dals_get_bike_availability"
+  handler       = "get_bike_availability.lambda_handler"
+  runtime       = "python3.11"
+  filename      = "lambda_functions/bikes/get_bike_availability.zip"
+  source_code_hash = filebase64sha256("lambda_functions/bikes/get_bike_availability.zip")
+  timeout       = 30
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      BIKES_TABLE_NAME    = var.bikes_table_name
+      BOOKINGS_TABLE_NAME = var.bookings_table_name
+    }
+  }
+
+  tags = {
+    Name = "dals_get_bike_availability_lambda"
+  }
+}
+
+# Lambda for GET /bookings/{booking_reference_code}/bike-details (get_booking_bike_details)
+resource "aws_lambda_function" "get_booking_bike_details_lambda" {
+  function_name = "dals_get_booking_bike_details"
+  handler       = "get_booking_bike_details.lambda_handler"
+  runtime       = "python3.11"
+  filename      = "lambda_functions/admin/get_booking_bike_details.zip"
+  source_code_hash = filebase64sha256("lambda_functions/admin/get_booking_bike_details.zip")
+  timeout       = 30
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      BOOKINGS_TABLE_NAME = var.bookings_table_name
+    }
+  }
+
+  tags = {
+    Name = "dals_get_booking_bike_details_lambda"
+  }
+}
+
+# Lambda for GET /admin/stats (get_admin_stats)
+resource "aws_lambda_function" "get_admin_stats_lambda" {
+  function_name = "dals_get_admin_stats"
+  handler       = "get_admin_stats.lambda_handler"
+  runtime       = "python3.11"
+  filename      = "lambda_functions/admin/get_admin_stats.zip"
+  source_code_hash = filebase64sha256("lambda_functions/admin/get_admin_stats.zip")
+  timeout       = 30
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      USERS_TABLE_NAME    = var.user_auth_table_name
+      BOOKINGS_TABLE_NAME = var.bookings_table_name
+      BIKES_TABLE_NAME    = var.bikes_table_name
+    }
+  }
+
+  tags = {
+    Name = "dals_get_admin_stats_lambda"
+  }
 }

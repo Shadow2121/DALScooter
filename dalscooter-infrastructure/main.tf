@@ -3,28 +3,45 @@
 
 # Configure the AWS provider
 provider "aws" {
-  region = var.region # Region is defined in variables.tf (us-east-1)
+  region = var.region
 }
 
-# DynamoDB module for storing user data and question-answer pairs
+# DynamoDB module for storing user data and application data (UPDATED)
 module "dynamodb" {
   source = "./modules/dynamodb"
 }
 
-# Cognito module for user authentication and MFA
+# Cognito module for user authentication and MFA (EXISTING)
 module "cognito" {
-  source                 = "./modules/cognito"
+  source                       = "./modules/cognito"
   define_auth_challenge_lambda_arn = module.lambda.define_auth_challenge_arn
   create_auth_challenge_lambda_arn = module.lambda.create_auth_challenge_arn
   verify_auth_challenge_lambda_arn = module.lambda.verify_auth_challenge_arn
-  post_confirmation_lambda_arn    = module.lambda.post_confirmation_arn
-  post_authentication_lambda_arn  = module.lambda.post_authentication_arn
+  post_confirmation_lambda_arn     = module.lambda.post_confirmation_arn
+  post_authentication_lambda_arn   = module.lambda.post_authentication_arn
 }
 
-# Lambda module for authentication and notification logic
+# Lambda module for authentication and application logic (UPDATED)
 module "lambda" {
-  source             = "./modules/lambda"
-  user_pool_arn      = module.cognito.user_pool_arn
-  dynamodb_table_arn = module.dynamodb.table_arn
-  dynamodb_table_name = module.dynamodb.table_name
+  source               = "./modules/lambda"
+  user_pool_arn        = module.cognito.user_pool_arn
+  user_auth_table_arn  = module.dynamodb.user_auth_table_arn
+  user_auth_table_name = module.dynamodb.user_auth_table_name
+  bikes_table_arn      = module.dynamodb.bikes_table_arn
+  bikes_table_name     = module.dynamodb.bikes_table_name
+  bookings_table_arn   = module.dynamodb.bookings_table_arn
+  bookings_table_name  = module.dynamodb.bookings_table_name
+  feedback_table_arn   = module.dynamodb.feedback_table_arn
+  feedback_table_name  = module.dynamodb.feedback_table_name
+}
+
+# NEW: API Gateway module for exposing Lambda functions
+module "api_gateway" {
+  source                       = "./modules/api_gateway"
+  user_pool_arn                = module.cognito.user_pool_arn
+  add_bike_lambda              = module.lambda.add_bike_lambda
+  update_bike_lambda           = module.lambda.update_bike_lambda
+  get_bike_availability_lambda = module.lambda.get_bike_availability_lambda
+  get_booking_bike_details_lambda = module.lambda.get_booking_bike_details_lambda
+  get_admin_stats_lambda       = module.lambda.get_admin_stats_lambda
 }
