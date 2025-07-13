@@ -166,15 +166,6 @@ resource "aws_lambda_permission" "post_authentication_permission" {
   # source_arn is intentionally omitted here to resolve circular dependency
 }
 
-resource "aws_lambda_function" "notification" {
-  filename         = "lambda_functions/authentication/notification.zip"
-  function_name    = "Notification"
-  role             = aws_iam_role.auth_lambda_exec_role.arn
-  handler          = "notification.lambda_handler"
-  runtime          = "python3.11"
-  source_code_hash = filebase64sha256("lambda_functions/authentication/notification.zip")
-}
-
 # NEW LAMBDA FUNCTIONS FOR BIKE FRANCHISE / ADMIN MODULE
 
 # Lambda for POST /bikes (add_bike)
@@ -307,7 +298,7 @@ resource "aws_iam_role" "ses_lambda_exec_role" {
 }
 
 
-resource "aws_iam_role_policy" "lambda_policy" {
+resource "aws_iam_role_policy" "ses_lambda_policy" {
   name = "lambda-ses-policy"
   role = aws_iam_role.ses_lambda_exec_role.id
 
@@ -336,7 +327,6 @@ resource "aws_iam_role_policy" "lambda_policy" {
 }
 
 resource "aws_lambda_function" "send_email" {
-  provider      = aws.personal
   function_name = "notification-lambda"
   role          = aws_iam_role.ses_lambda_exec_role.arn
   runtime       = "python3.12"
@@ -345,10 +335,4 @@ resource "aws_lambda_function" "send_email" {
 
   filename      = "lambda_functions/notification/send_email.zip"
   source_code_hash = filebase64sha256("lambda_functions/notification/send_email.zip")
-  environment {
-    variables = {
-      SMTP_USERNAME = "dalscooter@outlook.com"
-      SMTP_PASSWORD = "Dscooter@123"
-    }
-  }
 }
