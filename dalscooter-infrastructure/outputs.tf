@@ -11,7 +11,13 @@ output "client_id" {
   value       = module.cognito.client_id
 }
 
-output "dynamodb_table_name" {
-  description = "Name of the DynamoDB table"
-  value       = module.dynamodb.table_name
+output "dynamodb_user_auth_table_name" { # Renamed for clarity
+  description = "Name of the DynamoDB user authentication table"
+  value       = module.dynamodb.user_auth_table_name
+}
+
+# NEW: API Gateway Invoke URL
+output "api_gateway_invoke_url" {
+  description = "The invoke URL for the DALScooter API Gateway"
+  value       = module.api_gateway.api_gateway_invoke_url
 }

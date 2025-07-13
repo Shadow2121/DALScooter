@@ -1,0 +1,268 @@
+# modules/api_gateway/main.tf
+# Configures the API Gateway for the DALScooter application.
+
+# API Gateway REST API
+resource "aws_api_gateway_rest_api" "dals_api" {
+  name        = "DALScooterAPI"
+  description = "API for DALScooter bike and admin operations"
+
+  endpoint_configuration {
+    types = ["REGIONAL"]
+  }
+}
+
+# Cognito Authorizer
+resource "aws_api_gateway_authorizer" "cognito_authorizer" {
+  name                   = "CognitoAuthorizer"
+  type                   = "COGNITO_USER_POOLS"
+  rest_api_id            = aws_api_gateway_rest_api.dals_api.id
+  provider_arns          = [var.user_pool_arn]
+  identity_source        = "method.request.header.Authorization"
+  authorizer_result_ttl_in_seconds = 300 # Cache results for 5 minutes
+}
+
+# Root Resource
+resource "aws_api_gateway_resource" "root_resource" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  parent_id   = aws_api_gateway_rest_api.dals_api.root_resource_id
+  path_part   = "{proxy+}" # Catch-all for basic proxy if desired, or define specific paths
+}
+
+# Bikes Resource: /bikes
+resource "aws_api_gateway_resource" "bikes_resource" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  parent_id   = aws_api_gateway_rest_api.dals_api.root_resource_id
+  path_part   = "bikes"
+}
+
+# Bike ID Resource: /bikes/{bike_id}
+resource "aws_api_gateway_resource" "bike_id_resource" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  parent_id   = aws_api_gateway_resource.bikes_resource.id
+  path_part   = "{bike_id}"
+}
+
+# Bike Availability Resource: /bikes/availability
+resource "aws_api_gateway_resource" "bike_availability_resource" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  parent_id   = aws_api_gateway_resource.bikes_resource.id
+  path_part   = "availability"
+}
+
+# Bookings Resource: /bookings
+resource "aws_api_gateway_resource" "bookings_resource" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  parent_id   = aws_api_gateway_rest_api.dals_api.root_resource_id
+  path_part   = "bookings"
+}
+
+# Booking Reference Code Resource: /bookings/{booking_reference_code}
+resource "aws_api_gateway_resource" "booking_ref_code_resource" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  parent_id   = aws_api_gateway_resource.bookings_resource.id
+  path_part   = "{booking_reference_code}"
+}
+
+# Booking Bike Details Resource: /bookings/{booking_reference_code}/bike-details
+resource "aws_api_gateway_resource" "booking_bike_details_resource" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  parent_id   = aws_api_gateway_resource.booking_ref_code_resource.id
+  path_part   = "bike-details"
+}
+
+
+# Admin Resource: /admin
+resource "aws_api_gateway_resource" "admin_resource" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  parent_id   = aws_api_gateway_rest_api.dals_api.root_resource_id
+  path_part   = "admin"
+}
+
+# Admin Stats Resource: /admin/stats
+resource "aws_api_gateway_resource" "admin_stats_resource" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  parent_id   = aws_api_gateway_resource.admin_resource.id
+  path_part   = "stats"
+}
+
+
+# METHODS AND INTEGRATIONS
+
+# Method: POST /bikes (add_bike)
+resource "aws_api_gateway_method" "add_bike_post_method" {
+  rest_api_id   = aws_api_gateway_rest_api.dals_api.id
+  resource_id   = aws_api_gateway_resource.bikes_resource.id
+  http_method   = "POST"
+  authorization = "COGNITO_USER_POOLS"
+  authorizer_id = aws_api_gateway_authorizer.cognito_authorizer.id
+}
+
+resource "aws_api_gateway_integration" "add_bike_integration" {
+  rest_api_id             = aws_api_gateway_rest_api.dals_api.id
+  resource_id             = aws_api_gateway_resource.bikes_resource.id
+  http_method             = aws_api_gateway_method.add_bike_post_method.http_method
+  integration_http_method = "POST" # ADDED THIS LINE
+  type                    = "AWS_PROXY"
+  uri                     = var.add_bike_lambda.invoke_arn
+}
+
+resource "aws_lambda_permission" "add_bike_api_gateway_permission" {
+  statement_id  = "AllowAPIGatewayInvokeAddBike"
+  action        = "lambda:InvokeFunction"
+  function_name = var.add_bike_lambda.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/*"
+}
+
+# Method: PUT /bikes/{bike_id} (update_bike)
+resource "aws_api_gateway_method" "update_bike_put_method" {
+  rest_api_id   = aws_api_gateway_rest_api.dals_api.id
+  resource_id   = aws_api_gateway_resource.bike_id_resource.id
+  http_method   = "PUT"
+  authorization = "COGNITO_USER_POOLS"
+  authorizer_id = aws_api_gateway_authorizer.cognito_authorizer.id
+}
+
+resource "aws_api_gateway_integration" "update_bike_integration" {
+  rest_api_id             = aws_api_gateway_rest_api.dals_api.id
+  resource_id             = aws_api_gateway_resource.bike_id_resource.id
+  http_method             = aws_api_gateway_method.update_bike_put_method.http_method
+  integration_http_method = "POST" # ADDED THIS LINE
+  type                    = "AWS_PROXY"
+  uri                     = var.update_bike_lambda.invoke_arn
+}
+
+resource "aws_lambda_permission" "update_bike_api_gateway_permission" {
+  statement_id  = "AllowAPIGatewayInvokeUpdateBike"
+  action        = "lambda:InvokeFunction"
+  function_name = var.update_bike_lambda.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/*"
+}
+
+# Method: GET /bikes/availability (get_bike_availability)
+resource "aws_api_gateway_method" "get_bike_availability_get_method" {
+  rest_api_id   = aws_api_gateway_rest_api.dals_api.id
+  resource_id   = aws_api_gateway_resource.bike_availability_resource.id
+  http_method   = "GET"
+  authorization = "COGNITO_USER_POOLS"
+  authorizer_id = aws_api_gateway_authorizer.cognito_authorizer.id
+}
+
+resource "aws_api_gateway_integration" "get_bike_availability_integration" {
+  rest_api_id             = aws_api_gateway_rest_api.dals_api.id
+  resource_id             = aws_api_gateway_resource.bike_availability_resource.id
+  http_method             = aws_api_gateway_method.get_bike_availability_get_method.http_method
+  integration_http_method = "POST" # ADDED THIS LINE
+  type                    = "AWS_PROXY"
+  uri                     = var.get_bike_availability_lambda.invoke_arn
+}
+
+resource "aws_lambda_permission" "get_bike_availability_api_gateway_permission" {
+  statement_id  = "AllowAPIGatewayInvokeGetBikeAvailability"
+  action        = "lambda:InvokeFunction"
+  function_name = var.get_bike_availability_lambda.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/*"
+}
+
+# Method: GET /bookings/{booking_reference_code}/bike-details (get_booking_bike_details)
+resource "aws_api_gateway_method" "get_booking_bike_details_get_method" {
+  rest_api_id   = aws_api_gateway_rest_api.dals_api.id
+  resource_id   = aws_api_gateway_resource.booking_bike_details_resource.id
+  http_method   = "GET"
+  authorization = "COGNITO_USER_POOLS"
+  authorizer_id = aws_api_gateway_authorizer.cognito_authorizer.id
+
+  request_parameters = {
+    "method.request.path.booking_reference_code" = true
+  }
+}
+
+resource "aws_api_gateway_integration" "get_booking_bike_details_integration" {
+  rest_api_id             = aws_api_gateway_rest_api.dals_api.id
+  resource_id             = aws_api_gateway_resource.booking_bike_details_resource.id
+  http_method             = aws_api_gateway_method.get_booking_bike_details_get_method.http_method
+  integration_http_method = "POST" # ADDED THIS LINE
+  type                    = "AWS_PROXY"
+  uri                     = var.get_booking_bike_details_lambda.invoke_arn
+
+  request_parameters = {
+    "integration.request.path.booking_reference_code" = "method.request.path.booking_reference_code"
+  }
+}
+
+resource "aws_lambda_permission" "get_booking_bike_details_api_gateway_permission" {
+  statement_id  = "AllowAPIGatewayInvokeGetBookingBikeDetails"
+  action        = "lambda:InvokeFunction"
+  function_name = var.get_booking_bike_details_lambda.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/*"
+}
+
+
+# Method: GET /admin/stats (get_admin_stats)
+resource "aws_api_gateway_method" "get_admin_stats_get_method" {
+  rest_api_id   = aws_api_gateway_rest_api.dals_api.id
+  resource_id   = aws_api_gateway_resource.admin_stats_resource.id
+  http_method   = "GET"
+  authorization = "COGNITO_USER_POOLS"
+  authorizer_id = aws_api_gateway_authorizer.cognito_authorizer.id
+}
+
+resource "aws_api_gateway_integration" "get_admin_stats_integration" {
+  rest_api_id             = aws_api_gateway_rest_api.dals_api.id
+  resource_id             = aws_api_gateway_resource.admin_stats_resource.id
+  http_method             = aws_api_gateway_method.get_admin_stats_get_method.http_method
+  integration_http_method = "POST" # ADDED THIS LINE
+  type                    = "AWS_PROXY"
+  uri                     = var.get_admin_stats_lambda.invoke_arn
+}
+
+resource "aws_lambda_permission" "get_admin_stats_api_gateway_permission" {
+  statement_id  = "AllowAPIGatewayInvokeGetAdminStats"
+  action        = "lambda:InvokeFunction"
+  function_name = var.get_admin_stats_lambda.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/*"
+}
+
+
+# API Gateway Deployment
+resource "aws_api_gateway_deployment" "dals_api_deployment" {
+  depends_on = [
+    aws_api_gateway_integration.add_bike_integration,
+    aws_api_gateway_integration.update_bike_integration,
+    aws_api_gateway_integration.get_bike_availability_integration,
+    aws_api_gateway_integration.get_booking_bike_details_integration,
+    aws_api_gateway_integration.get_admin_stats_integration,
+  ]
+
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  triggers = {
+    # This will redeploy API Gateway on any change to methods/integrations
+    redeployment = sha1(jsonencode([
+      aws_api_gateway_method.add_bike_post_method,
+      aws_api_gateway_integration.add_bike_integration,
+      aws_api_gateway_method.update_bike_put_method,
+      aws_api_gateway_integration.update_bike_integration,
+      aws_api_gateway_method.get_bike_availability_get_method,
+      aws_api_gateway_integration.get_bike_availability_integration,
+      aws_api_gateway_method.get_booking_bike_details_get_method,
+      aws_api_gateway_integration.get_booking_bike_details_integration,
+      aws_api_gateway_method.get_admin_stats_get_method,
+      aws_api_gateway_integration.get_admin_stats_integration,
+    ]))
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+# API Gateway Stage
+resource "aws_api_gateway_stage" "dals_api_stage" {
+  deployment_id = aws_api_gateway_deployment.dals_api_deployment.id
+  rest_api_id   = aws_api_gateway_rest_api.dals_api.id
+  stage_name    = "prod" # Or "dev", "test" as appropriate
+}

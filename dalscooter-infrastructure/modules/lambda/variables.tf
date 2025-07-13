@@ -6,12 +6,43 @@ variable "user_pool_arn" {
   type        = string
 }
 
-variable "dynamodb_table_arn" {
-  description = "ARN of the DynamoDB table"
+variable "user_auth_table_arn" {
+  description = "ARN of the user authentication DynamoDB table."
   type        = string
 }
 
-variable "dynamodb_table_name" {
-  description = "Name of the DynamoDB table"
+variable "user_auth_table_name" {
+  description = "Name of the user authentication DynamoDB table."
+  type        = string
+}
+
+# NEW: Variables for new DynamoDB tables
+variable "bikes_table_arn" {
+  description = "ARN of the Bikes DynamoDB table."
+  type        = string
+}
+
+variable "bikes_table_name" {
+  description = "Name of the Bikes DynamoDB table."
+  type        = string
+}
+
+variable "bookings_table_arn" {
+  description = "ARN of the Bookings DynamoDB table."
+  type        = string
+}
+
+variable "bookings_table_name" {
+  description = "Name of the Bookings DynamoDB table."
+  type        = string
+}
+
+variable "feedback_table_arn" {
+  description = "ARN of the Feedback DynamoDB table."
+  type        = string
+}
+
+variable "feedback_table_name" {
+  description = "Name of the Feedback DynamoDB table."
   type        = string
 }
