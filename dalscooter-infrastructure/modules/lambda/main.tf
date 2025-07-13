@@ -289,3 +289,66 @@ resource "aws_lambda_function" "get_admin_stats_lambda" {
     Name = "dals_get_admin_stats_lambda"
   }
 }
+
+#SES Lambda Configuration
+
+resource "aws_iam_role" "ses_lambda_exec_role" {
+  name = "ses_lambda_role"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17",
+    Statement = [{
+      Action    = "sts:AssumeRole",
+      Effect    = "Allow",
+      Principal = {
+        Service = "lambda.amazonaws.com"
+      }
+    }]
+  })
+}
+
+
+resource "aws_iam_role_policy" "lambda_policy" {
+  name = "lambda-ses-policy"
+  role = aws_iam_role.ses_lambda_exec_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17",
+    Statement = [
+      {
+        Effect = "Allow",
+        Action = [
+          "ses:SendEmail",
+          "ses:SendRawEmail"
+        ],
+        Resource = "*"
+      },
+      {
+        Effect = "Allow",
+        Action = [
+          "logs:CreateLogGroup",
+          "logs:CreateLogStream",
+          "logs:PutLogEvents"
+        ],
+        Resource = "*"
+      }
+    ]
+  })
+}
+
+resource "aws_lambda_function" "send_email" {
+  provider      = aws.personal
+  function_name = "notification-lambda"
+  role          = aws_iam_role.ses_lambda_exec_role.arn
+  runtime       = "python3.12"
+  handler       = "lambda_function.lambda_handler"
+  timeout       = 10
+
+  filename      = "lambda_functions/notification/send_email.zip"
+  source_code_hash = filebase64sha256("lambda_functions/notification/send_email.zip")
+  environment {
+    variables = {
+      SMTP_USERNAME = "dalscooter@outlook.com"
+      SMTP_PASSWORD = "Dscooter@123"
+    }
+  }
+}
