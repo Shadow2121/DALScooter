@@ -1,2 +1,11 @@
 # modules/sns_sqs/variables.tf
-# No variables needed for this module
+
+variable "auth_lambda_role_arn" {
+  description = "Auth lambda role ARN"
+  type = string
+}
+
+variable "send_email_lambda_arn" {
+  description = "Send Email lambda ARN"
+  type = string
+}
