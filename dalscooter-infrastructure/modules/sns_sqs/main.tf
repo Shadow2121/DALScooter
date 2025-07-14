@@ -1,40 +1,35 @@
-# modules/sns_sqs/main.tf
-# Configures SNS and SQS for registration and login notifications.
-
-# SNS topic for sending email notifications
-resource "aws_sns_topic" "dalscooter_notifications" {
-  name = "DALScooterNotifications"
+resource "aws_ses_email_identity" "sender" {
+  email = "dalscooter@outlook.com"
 }
 
-# SQS queue for queuing notification messages
+#Defining SQS
 resource "aws_sqs_queue" "dalscooter_notification_queue" {
   name = "DALScooterNotificationQueue"
 }
 
-# Subscribe SQS queue to SNS topic
-resource "aws_sns_topic_subscription" "dalscooter_sqs_subscription" {
-  topic_arn = aws_sns_topic.dalscooter_notifications.arn
-  protocol  = "sqs"
-  endpoint  = aws_sqs_queue.dalscooter_notification_queue.arn
-}
-
-# SQS queue policy to allow SNS to send messages
-resource "aws_sqs_queue_policy" "dalscooter_queue_policy" {
+#Attaching SQS policy. 
+resource "aws_sqs_queue_policy" "dalscooter_notification_queue_policy" {
   queue_url = aws_sqs_queue.dalscooter_notification_queue.id
+  #Allow Auth Lambda to send message to SQS. 
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
       {
-        Effect = "Allow"
-        Principal = "*"
-        Action = "sqs:SendMessage"
+        Effect = "Allow",
+        Principal = {
+          AWS = var.auth_lambda_role_arn
+        },
+        Action = "sqs:SendMessage",
         Resource = aws_sqs_queue.dalscooter_notification_queue.arn
-        Condition = {
-          ArnEquals = {
-            "aws:SourceArn" = aws_sns_topic.dalscooter_notifications.arn
-          }
-        }
       }
     ]
   })
+}
+
+#Trigger Lambda when there is a message in SQS.
+resource "aws_lambda_event_source_mapping" "sqs_trigger" {
+  event_source_arn = aws_sqs_queue.dalscooter_notification_queue.arn
+  function_name    = aws_lambda_function.my_lambda.arn
+  batch_size       = 10
+  enabled          = true
 }

@@ -9,6 +9,7 @@ sqs = boto3.client('sqs')
 dynamodb = boto3.resource('dynamodb')
 
 def lambda_handler(event, context):
+
     try:
         username = event['userName']
         user_attributes = event['request']['userAttributes']
@@ -51,9 +52,9 @@ def lambda_handler(event, context):
         sqs.send_message(
             QueueUrl=os.environ['SQS_QUEUE_URL'],
             MessageBody=json.dumps({
-                'email': email,
-                'type': 'Registration',
-                'sns_topic_arn': os.environ['SNS_TOPIC_ARN']
+                'to': email,
+                'subject': 'DineConnect - Login Successful!',
+                'body': 'You have successfully logged in.'
             })
         )
 

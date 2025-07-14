@@ -1,6 +1,16 @@
 # modules/lambda/outputs.tf
 # Outputs for Lambda ARNs
 
+output "auth_lambda_role_arn" {
+  description = "ARN of Auth Lambda Role"
+  value = aws_iam_role.auth_lambda_exec_role.arn
+}
+
+output "ses_lambda_role_arn" {
+  description = "ARN of SES Lambda Role"
+  value = aws_iam_role.ses_lambda_exec_role.arn
+}
+
 output "define_auth_challenge_arn" {
   description = "ARN of the DefineAuthChallenge Lambda"
   value       = aws_lambda_function.define_auth_challenge.arn
@@ -24,6 +34,11 @@ output "post_confirmation_arn" {
 output "post_authentication_arn" {
   description = "ARN of the PostAuthentication Lambda"
   value       = aws_lambda_function.post_authentication.arn
+}
+
+output "send_email_lambda_arn" {
+  description = "ARN of the SendEmail Lambda"
+  value       = aws_lambda_function.send_email.arn
 }
 
 # NEW: Outputs for application Lambda functions
