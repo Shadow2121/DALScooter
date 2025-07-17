@@ -66,3 +66,33 @@ output "get_admin_stats_lambda" {
   description = "The get_admin_stats Lambda function object."
   value       = aws_lambda_function.get_admin_stats_lambda
 }
+
+output "reserve_booking_lambda" {
+  description = "The reserve_booking Lambda function object."
+  value       = aws_lambda_function.reserve_booking_lambda
+}
+
+output "get_access_code_lambda" {
+  description = "The get_access_code Lambda function object."
+  value       = aws_lambda_function.get_access_code_lambda
+}
+
+output "submit_feedback_lambda" {
+  description = "The submit_feedback Lambda function object."
+  value       = aws_lambda_function.submit_feedback_lambda
+}
+
+output "get_booking_history_lambda" {
+  description = "The get_booking_history Lambda function object."
+  value       = aws_lambda_function.get_booking_history_lambda
+}
+
+output "cancel_booking_lambda" {
+  description = "The cancel_booking Lambda function object."
+  value       = aws_lambda_function.cancel_booking_lambda
+}
+
+output "update_booking_lambda" {
+  description = "The update_booking Lambda function object."
+  value       = aws_lambda_function.update_booking_lambda
+}

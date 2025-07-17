@@ -349,6 +349,144 @@ resource "aws_lambda_function" "get_admin_stats_lambda" {
   }
 }
 
+# NEW LAMBDA FUNCTIONS FOR BOOKING/RESERVATION MODULE
+
+# Lambda for POST /bookings/reserve
+resource "aws_lambda_function" "reserve_booking_lambda" {
+  function_name = "dals_reserve_booking"
+  handler       = "reserve_booking.lambda_handler"
+  runtime       = "python3.11"
+  filename      = "lambda_functions/bookings/reserve_booking.zip"
+  source_code_hash = filebase64sha256("lambda_functions/bookings/reserve_booking.zip")
+  timeout       = 30
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      BOOKINGS_TABLE_NAME = var.bookings_table_name
+      BIKES_TABLE_NAME    = var.bikes_table_name
+    }
+  }
+
+  tags = {
+    Name = "dals_reserve_booking_lambda"
+  }
+}
+
+# Lambda for GET /bookings/{booking_reference_code}/access-code
+resource "aws_lambda_function" "get_access_code_lambda" {
+  function_name = "dals_get_access_code"
+  handler       = "get_access_code.lambda_handler"
+  runtime       = "python3.11"
+  filename      = "lambda_functions/bookings/get_access_code.zip"
+  source_code_hash = filebase64sha256("lambda_functions/bookings/get_access_code.zip")
+  timeout       = 30
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      BOOKINGS_TABLE_NAME = var.bookings_table_name
+    }
+  }
+
+  tags = {
+    Name = "dals_get_access_code_lambda"
+  }
+}
+
+# Lambda for POST /feedback/submit
+resource "aws_lambda_function" "submit_feedback_lambda" {
+  function_name = "dals_submit_feedback"
+  handler       = "submit_feedback.lambda_handler"
+  runtime       = "python3.11"
+  filename      = "lambda_functions/bookings/submit_feedback.zip"
+  source_code_hash = filebase64sha256("lambda_functions/bookings/submit_feedback.zip")
+  timeout       = 30
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      FEEDBACK_TABLE_NAME = var.feedback_table_name
+    }
+  }
+
+  tags = {
+    Name = "dals_submit_feedback_lambda"
+  }
+}
+
+# Lambda for GET /bookings/history
+resource "aws_lambda_function" "get_booking_history_lambda" {
+  function_name = "dals_get_booking_history"
+  handler       = "get_booking_history.lambda_handler"
+  runtime       = "python3.11"
+  filename      = "lambda_functions/bookings/get_booking_history.zip"
+  source_code_hash = filebase64sha256("lambda_functions/bookings/get_booking_history.zip")
+  timeout       = 30
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      BOOKINGS_TABLE_NAME = var.bookings_table_name
+    }
+  }
+
+  tags = {
+    Name = "dals_get_booking_history_lambda"
+  }
+}
+
+# Lambda for DELETE /bookings/{booking_id}
+resource "aws_lambda_function" "cancel_booking_lambda" {
+  function_name = "dals_cancel_booking"
+  handler       = "cancel_booking.lambda_handler"
+  runtime       = "python3.11"
+  filename      = "lambda_functions/bookings/cancel_booking.zip"
+  source_code_hash = filebase64sha256("lambda_functions/bookings/cancel_booking.zip")
+  timeout       = 30
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      BOOKINGS_TABLE_NAME = var.bookings_table_name
+      BIKES_TABLE_NAME    = var.bikes_table_name # Needed to update bike status
+    }
+  }
+
+  tags = {
+    Name = "dals_cancel_booking_lambda"
+  }
+}
+
+# Lambda for PUT /bookings/{booking_id}
+resource "aws_lambda_function" "update_booking_lambda" {
+  function_name = "dals_update_booking"
+  handler       = "update_booking.lambda_handler"
+  runtime       = "python3.11"
+  filename      = "lambda_functions/bookings/update_booking.zip"
+  source_code_hash = filebase64sha256("lambda_functions/bookings/update_booking.zip")
+  timeout       = 30
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      BOOKINGS_TABLE_NAME = var.bookings_table_name
+      BIKES_TABLE_NAME    = var.bikes_table_name # Needed for availability checks
+    }
+  }
+
+  tags = {
+    Name = "dals_update_booking_lambda"
+  }
+}
+
+# ... (existing bike franchise/admin lambdas) ...
 
 
 #SES Lambda Configuration

@@ -31,3 +31,33 @@ variable "get_admin_stats_lambda" {
   description = "The Lambda function object for get_admin_stats."
   type        = any
 }
+
+variable "reserve_booking_lambda" {
+  description = "The Lambda function object for reserve_booking."
+  type        = any
+}
+
+variable "get_access_code_lambda" {
+  description = "The Lambda function object for get_access_code."
+  type        = any
+}
+
+variable "submit_feedback_lambda" {
+  description = "The Lambda function object for submit_feedback."
+  type        = any
+}
+
+variable "get_booking_history_lambda" {
+  description = "The Lambda function object for get_booking_history."
+  type        = any
+}
+
+variable "cancel_booking_lambda" {
+  description = "The Lambda function object for cancel_booking."
+  type        = any
+}
+
+variable "update_booking_lambda" {
+  description = "The Lambda function object for update_booking."
+  type        = any
+}

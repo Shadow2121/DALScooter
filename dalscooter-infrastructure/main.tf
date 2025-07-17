@@ -44,4 +44,10 @@ module "api_gateway" {
   get_bike_availability_lambda = module.lambda.get_bike_availability_lambda
   get_booking_bike_details_lambda = module.lambda.get_booking_bike_details_lambda
   get_admin_stats_lambda       = module.lambda.get_admin_stats_lambda
+  reserve_booking_lambda       = module.lambda.reserve_booking_lambda
+  get_access_code_lambda       = module.lambda.get_access_code_lambda
+  submit_feedback_lambda       = module.lambda.submit_feedback_lambda
+  get_booking_history_lambda   = module.lambda.get_booking_history_lambda
+  cancel_booking_lambda        = module.lambda.cancel_booking_lambda
+  update_booking_lambda        = module.lambda.update_booking_lambda
 }
