@@ -15,3 +15,13 @@ output "user_pool_arn" {
   description = "ARN of the Cognito User Pool"
   value       = aws_cognito_user_pool.dalscooter_user_pool.arn
 }
+
+output "franchise_user_group_name" {
+  description = "Name of franchise user group"
+  value       = aws_cognito_user_pool.admin_group.name
+}
+
+output "customer_user_group_name" {
+  description = "Name of customer user group"
+  value       = aws_cognito_user_pool.customer_group.name
+}

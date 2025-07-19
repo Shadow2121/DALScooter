@@ -6,6 +6,21 @@ variable "user_pool_arn" {
   type        = string
 }
 
+variable "user_pool_id" {
+  description = "Cognito User Pool ID"
+  type        = string
+}
+
+variable "franchise_user_group_name" {
+  description = "Name of franchise user group"
+  type       = string
+}
+
+variable "customer_user_group_name" {
+  description = "Name of customer user group"
+  type       = string
+}
+
 variable "user_auth_table_arn" {
   description = "ARN of the user authentication DynamoDB table."
   type        = string

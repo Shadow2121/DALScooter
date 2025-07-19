@@ -104,3 +104,20 @@ resource "aws_dynamodb_table" "feedback_table" {
     Project = "DALScooter"
   }
 }
+
+resource "aws_dynamodb_table" "customer_concerns" {
+  name         = "CustomerConcerns"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "bookingCode"
+  range_key    = "timestamp"
+
+  attribute {
+    name = "bookingCode"
+    type = "S"
+  }
+
+  attribute {
+    name = "timestamp"
+    type = "S"
+  }
+}
