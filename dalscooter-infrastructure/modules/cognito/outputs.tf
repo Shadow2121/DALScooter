@@ -18,10 +18,10 @@ output "user_pool_arn" {
 
 output "franchise_user_group_name" {
   description = "Name of franchise user group"
-  value       = aws_cognito_user_group.admin_group.name
+  value       = aws_cognito_user_pool.admin_group.name
 }
 
 output "customer_user_group_name" {
   description = "Name of customer user group"
-  value       = aws_cognito_user_group.customer_group.name
+  value       = aws_cognito_user_pool.customer_group.name
 }

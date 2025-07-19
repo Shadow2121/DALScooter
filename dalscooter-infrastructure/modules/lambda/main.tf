@@ -527,15 +527,15 @@ resource "aws_lambda_function" "update_booking_lambda" {
 data "archive_file" "lambda_zip_raise_concern" {
   type        = "zip"
   source_file  = "${path.root}/lambda_functions/concern/raise_concern.py"
-  output_path = "${path.root}/lambda_functions/build/concern/raise_concern.zip"
+  output_path = "${path.root}/lambda_functions/concern/raise_concern.zip"
 }
 
 resource "aws_lambda_function" "raise_concern_lambda" {
-  function_name = "dals_raise_concern"
+  function_name = "dals_update_booking"
   handler       = "raise_concern.lambda_handler"
   runtime       = "python3.11"
-  filename      = data.archive_file.lambda_zip_raise_concern.output_path
-  source_code_hash = data.archive_file.lambda_zip_raise_concern.output_base64sha256
+  filename      = data.archive_file.lambda_zip_raise_concern.source_file
+  source_code_hash = data.archive_file.lambda_zip_raise_concern.output_path
   timeout       = 30
   memory_size   = 128
   role          = aws_iam_role.auth_lambda_exec_role.arn
@@ -556,15 +556,15 @@ resource "aws_lambda_function" "raise_concern_lambda" {
 data "archive_file" "lambda_zip_get_all_concerns" {
   type        = "zip"
   source_file  = "${path.root}/lambda_functions/concern/get_all_concerns.py"
-  output_path = "${path.root}/lambda_functions/build/concern/get_all_concerns.zip"
+  output_path = "${path.root}/lambda_functions/concern/get_all_concerns.zip"
 }
 
 resource "aws_lambda_function" "get_all_concerns_lambda" {
   function_name = "dals_get_all_concerns"
   handler       = "get_all_concerns.lambda_handler"
   runtime       = "python3.11"
-  filename      = data.archive_file.lambda_zip_get_all_concerns.output_path
-  source_code_hash = data.archive_file.lambda_zip_get_all_concerns.output_base64sha256
+  filename      = data.archive_file.lambda_zip_get_all_concerns.source_file
+  source_code_hash = data.archive_file.lambda_zip_get_all_concerns.output_path
   timeout       = 30
   memory_size   = 128
   role          = aws_iam_role.auth_lambda_exec_role.arn
@@ -578,15 +578,15 @@ resource "aws_lambda_function" "get_all_concerns_lambda" {
 data "archive_file" "lambda_zip_resolve_concern" {
   type        = "zip"
   source_file  = "${path.root}/lambda_functions/concern/resolve_concern.py"
-  output_path = "${path.root}/lambda_functions/build/concern/resolve_concern.zip"
+  output_path = "${path.root}/lambda_functions/concern/resolve_concern.zip"
 }
 
 resource "aws_lambda_function" "resolve_concern_lambda" {
   function_name = "dals_resolve_concern"
   handler       = "resolve_concern.lambda_handler"
   runtime       = "python3.11"
-  filename      = data.archive_file.lambda_zip_resolve_concern.output_path
-  source_code_hash = data.archive_file.lambda_zip_resolve_concern.output_base64sha256
+  filename      = data.archive_file.lambda_zip_resolve_concern.source_file
+  source_code_hash = data.archive_file.lambda_zip_resolve_concern.output_path
   timeout       = 30
   memory_size   = 128
   role          = aws_iam_role.auth_lambda_exec_role.arn
