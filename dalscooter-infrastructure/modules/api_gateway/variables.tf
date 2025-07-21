@@ -61,3 +61,8 @@ variable "update_booking_lambda" {
   description = "The Lambda function object for update_booking."
   type        = any
 }
+
+variable "export_feedback_to_s3_lambda" {
+  description = "The Lambda function object for export_feedback_to_s3."
+  type        = any
+}

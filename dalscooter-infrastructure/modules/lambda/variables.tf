@@ -46,3 +46,13 @@ variable "feedback_table_name" {
   description = "Name of the Feedback DynamoDB table."
   type        = string
 }
+
+variable "feedback_export_bucket_arn" {
+  description = "ARN of the S3 bucket for feedback export."
+  type        = string
+}
+
+variable "feedback_export_bucket_name" {
+  description = "Name of the S3 bucket for feedback export."
+  type        = string
+}

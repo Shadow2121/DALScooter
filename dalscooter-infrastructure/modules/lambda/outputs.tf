@@ -96,3 +96,8 @@ output "update_booking_lambda" {
   description = "The update_booking Lambda function object."
   value       = aws_lambda_function.update_booking_lambda
 }
+
+output "export_feedback_to_s3_lambda" {
+  description = "The export_feedback_to_s3 Lambda function object."
+  value       = aws_lambda_function.export_feedback_to_s3_lambda
+}
