@@ -51,3 +51,9 @@ module "api_gateway" {
   cancel_booking_lambda        = module.lambda.cancel_booking_lambda
   update_booking_lambda        = module.lambda.update_booking_lambda
 }
+
+module "sns_sqs" {
+  source                        = "./modules/sns_sqs"
+  auth_lambda_role_arn          = module.lambda.auth_lambda_role_arn
+  send_email_lambda_arn         = module.lambda.send_email_lambda_arn
+}
