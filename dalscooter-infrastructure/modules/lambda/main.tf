@@ -57,6 +57,13 @@ resource "aws_iam_role_policy" "auth_lambda_policy" {
           "logs:PutLogEvents"
         ]
         Resource = "*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "sqs:*"
+        ]
+        Resource = var.booking_requests_queue_arn
       }
     ]
   })
@@ -366,6 +373,7 @@ resource "aws_lambda_function" "reserve_booking_lambda" {
     variables = {
       BOOKINGS_TABLE_NAME = var.bookings_table_name
       BIKES_TABLE_NAME    = var.bikes_table_name
+      BOOKING_REQUESTS_QUEUE_URL = var.booking_requests_queue_url 
     }
   }
 
@@ -486,6 +494,38 @@ resource "aws_lambda_function" "update_booking_lambda" {
   }
 }
 
+# NEW: Lambda function for processing SQS booking requests
+resource "aws_lambda_function" "process_booking_request_lambda" {
+  function_name = "dals_process_booking_request"
+  handler       = "process_booking_request.lambda_handler"
+  runtime       = "python3.11"
+  filename      = "lambda_functions/bookings/process_booking_request.zip"
+  source_code_hash = filebase64sha256("lambda_functions/bookings/process_booking_request.zip")
+  timeout       = 60 # Allow more time for processing multiple SQS messages
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn # Reusing the existing role
+
+  environment {
+    variables = {
+      BOOKINGS_TABLE_NAME = var.bookings_table_name
+      BIKES_TABLE_NAME    = var.bikes_table_name
+    }
+  }
+
+  tags = {
+    Name = "dals_process_booking_request_lambda"
+  }
+}
+
+# SQS Event Source Mapping for process_booking_request_lambda
+resource "aws_lambda_event_source_mapping" "process_booking_request_sqs_trigger" {
+  event_source_arn = var.booking_requests_queue_arn
+  function_name    = aws_lambda_function.process_booking_request_lambda.arn
+  batch_size       = 1 # Process one message at a time for simpler debugging/logic
+  enabled          = true
+  # REMOVED: FIFO-specific attributes like batch_window and source_access_configuration
+}
+
 # ... (existing bike franchise/admin lambdas) ...
 
 
@@ -517,7 +557,8 @@ resource "aws_iam_role_policy" "ses_lambda_policy" {
         Effect = "Allow",
         Action = [
           "ses:SendEmail",
-          "ses:SendRawEmail"
+          "ses:SendRawEmail",
+          "sqs:*"
         ],
         Resource = "*"
       },

@@ -46,3 +46,14 @@ variable "feedback_table_name" {
   description = "Name of the Feedback DynamoDB table."
   type        = string
 }
+
+# booking aprovel QUEUE::
+variable "booking_requests_queue_arn" {
+  description = "The ARN of the SQS queue for booking requests."
+  type        = string
+}
+
+variable "booking_requests_queue_url" {
+  description = "The URL of the SQS queue for booking requests."
+  type        = string
+}

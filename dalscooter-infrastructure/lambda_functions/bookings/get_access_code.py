@@ -2,8 +2,7 @@ import json
 import boto3
 import os
 from decimal import Decimal
-from datetime import datetime, timezone # Import timezone
-import traceback # Import traceback module
+from datetime import datetime
 
 # Custom JSON encoder to handle Decimal types
 class DecimalEncoder(json.JSONEncoder):
@@ -50,13 +49,16 @@ def lambda_handler(event, context):
                 'body': json.dumps({'message': 'Booking not found'})
             }
         
+        # Ensure the requesting user owns this booking
         if booking.get('userId') != customer_id:
             return {
                 'statusCode': 403, # Forbidden
                 'body': json.dumps({'message': 'Access denied: You do not own this booking.'})
             }
 
+        # Only provide access code if booking is 'approved' and not past its end time
         if booking.get('status') == 'approved':
+            # Calculate duration (example: in hours)
             start_time_str = booking.get('startTime')
             end_time_str = booking.get('endTime')
             duration = "N/A"
@@ -69,7 +71,6 @@ def lambda_handler(event, context):
                     duration = f"{duration_hours:.2f} hours"
                 except ValueError:
                     print("WARNING: Could not parse start_time or end_time for duration calculation.")
-                    print(traceback.format_exc()) # Print traceback for this warning
 
             return {
                 'statusCode': 200,
@@ -82,20 +83,18 @@ def lambda_handler(event, context):
             }
         else:
             return {
-                'statusCode': 409,
+                'statusCode': 409, # Conflict
                 'body': json.dumps({'message': f'Booking status is {booking.get("status")}. Access code not available yet.'})
             }
 
     except KeyError as e:
         print(f"KeyError: {e}")
-        print(traceback.format_exc()) # Print full traceback
         return {
             'statusCode': 400,
             'body': json.dumps({'message': f'Missing data in request or context: {str(e)}'})
         }
     except Exception as e:
-        print(f"ERROR: Unhandled exception in get_access_code: {e}") # Removed exc_info=True
-        print(traceback.format_exc()) # Print full traceback
+        print(f"ERROR: Unhandled exception in get_access_code: {e}")
         return {
             'statusCode': 500,
             'body': json.dumps({'message': f'An unexpected error occurred: {str(e)}'})
