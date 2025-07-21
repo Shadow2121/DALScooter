@@ -55,6 +55,11 @@ module "api_gateway" {
   update_booking_lambda        = module.lambda.update_booking_lambda
 }
 
+module "s3" {
+  source      = "./modules/s3"
+  environment = var.environment
+}
+
 module "sns_sqs" {
   source                        = "./modules/sns_sqs"
   auth_lambda_role_arn          = module.lambda.auth_lambda_role_arn
