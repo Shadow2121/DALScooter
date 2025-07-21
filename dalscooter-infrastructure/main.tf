@@ -25,6 +25,9 @@ module "cognito" {
 module "lambda" {
   source               = "./modules/lambda"
   user_pool_arn        = module.cognito.user_pool_arn
+  user_pool_id         = module.cognito.user_pool_id
+  franchise_user_group_name = module.cognito.franchise_user_group_name
+  customer_user_group_name = module.cognito.customer_user_group_name
   user_auth_table_arn  = module.dynamodb.user_auth_table_arn
   user_auth_table_name = module.dynamodb.user_auth_table_name
   bikes_table_arn      = module.dynamodb.bikes_table_arn
