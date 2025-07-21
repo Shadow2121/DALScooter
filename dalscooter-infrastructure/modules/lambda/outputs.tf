@@ -101,3 +101,8 @@ output "process_booking_request_lambda" {
   description = "The Lambda function object for processing SQS booking requests."
   value       = aws_lambda_function.process_booking_request_lambda
 }
+
+output "update_bike_status_on_schedule_lambda" {
+  description = "The Lambda function object for updating bike status on schedule."
+  value       = aws_lambda_function.update_bike_status_on_schedule_lambda
+}

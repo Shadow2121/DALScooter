@@ -27,12 +27,16 @@ def lambda_handler(event, context):
     print(f"Incoming SQS event: {json.dumps(event)}")
 
     dynamodb = boto3.resource('dynamodb')
+    events_client = boto3.client('events') # Initialize EventBridge client
+
     bookings_table_name = os.environ.get('BOOKINGS_TABLE_NAME', 'DALScooter_Bookings')
     bikes_table_name = os.environ.get('BIKES_TABLE_NAME', 'DALScooter_Bikes')
+    # New environment variable for the ARN of the Lambda that handles scheduled status updates
+    scheduled_status_update_lambda_arn = os.environ.get('SCHEDULED_STATUS_UPDATE_LAMBDA_ARN')
 
-    if not bookings_table_name or not bikes_table_name:
-        print("ERROR: Environment variables for tables not set.")
-        raise ValueError('Configuration error: DynamoDB table names not set.')
+    if not bookings_table_name or not bikes_table_name or not scheduled_status_update_lambda_arn:
+        print("ERROR: Environment variables for tables or scheduled status update Lambda ARN not set.")
+        raise ValueError('Configuration error: DynamoDB table names or scheduled status update Lambda ARN not set.')
 
     bookings_table = dynamodb.Table(bookings_table_name)
     bikes_table = dynamodb.Table(bikes_table_name)
@@ -41,12 +45,12 @@ def lambda_handler(event, context):
         try:
             message_body = json.loads(record['body'])
             booking_ref_code = message_body.get('bookingReferenceCode')
-            user_id = message_body.get('userId') # This is the crucial field
+            user_id = message_body.get('userId')
             bike_id = message_body.get('bikeId')
-            bike_type = message_body.get('bikeType') # Get bikeType from message
+            bike_type = message_body.get('bikeType')
             start_time_str = message_body.get('startTime')
             end_time_str = message_body.get('endTime')
-            created_at_str = message_body.get('createdAt') # Original creation timestamp
+            created_at_str = message_body.get('createdAt')
 
             print(f"Processing booking request: {booking_ref_code} for bike {bike_id} by user {user_id}")
 
@@ -58,13 +62,12 @@ def lambda_handler(event, context):
             end_time = datetime.fromisoformat(end_time_str.replace('Z', '+00:00'))
             current_utc_time = datetime.now(timezone.utc)
 
-            # --- Initial Checks ---
+            # --- Initial Checks (same as before) ---
             bike_response = bikes_table.get_item(Key={'bikeId': bike_id})
             bike = bike_response.get('Item')
 
             if not bike or bike.get('status') != 'available':
                 print(f"Bike {bike_id} is not available (current status: {bike.get('status') if bike else 'not found'}). Rejecting booking {booking_ref_code}.")
-                # Create rejected booking record
                 rejected_booking_item = {
                     'bookingReferenceCode': booking_ref_code,
                     'userId': user_id,
@@ -91,8 +94,6 @@ def lambda_handler(event, context):
             
             overlap_found = False
             for existing_booking in existing_active_bookings:
-                # We need to check if this is the *same* booking being retried.
-                # If so, we don't treat it as an overlap with itself.
                 if existing_booking.get('bookingReferenceCode') == booking_ref_code:
                     continue
 
@@ -105,7 +106,6 @@ def lambda_handler(event, context):
             
             if overlap_found:
                 print(f"Overlap detected for bike {bike_id} and booking {booking_ref_code}. Rejecting booking.")
-                # Create rejected booking record
                 rejected_booking_item = {
                     'bookingReferenceCode': booking_ref_code,
                     'userId': user_id,
@@ -120,44 +120,101 @@ def lambda_handler(event, context):
                 bookings_table.put_item(Item=rejected_booking_item)
                 continue
 
-            # --- If all checks pass, create the APPROVED booking and update bike status ---
+            # --- If all checks pass, approve the booking and schedule status changes ---
             access_code = generate_access_code()
             
+            # Create the booking record with 'approved' status
             approved_booking_item = {
                 'bookingReferenceCode': booking_ref_code,
-                'userId': user_id, # THIS IS NOW INCLUDED
+                'userId': user_id,
                 'bikeId': bike_id,
                 'bikeType': bike_type,
                 'startTime': start_time_str,
                 'endTime': end_time_str,
-                'status': 'approved', # Directly set to approved
+                'status': 'approved', # Initial status for an approved booking
                 'accessCode': access_code,
                 'createdAt': created_at_str,
                 'approvedAt': current_utc_time.isoformat(timespec='milliseconds').replace('+00:00', 'Z')
             }
-            bookings_table.put_item(Item=approved_booking_item) # Use put_item to create the record
+            bookings_table.put_item(Item=approved_booking_item)
+            print(f"Booking {booking_ref_code} created with status 'approved'. Access Code: {access_code}")
 
-            bikes_table.update_item(
-                Key={'bikeId': bike_id},
-                UpdateExpression="SET #s = :status",
-                ExpressionAttributeNames={"#s": "status"},
-                ExpressionAttributeValues={":status": "in-use"} # Bike is now actively booked
-            )
+            # --- Schedule EventBridge rules for bike status changes ---
+            # Rule 1: Set bike to 'in-use' at booking start time
+            start_rule_name = f"dals-booking-start-{booking_ref_code}"
+            start_payload = {
+                "bikeId": bike_id,
+                "bookingReferenceCode": booking_ref_code,
+                "newBikeStatus": "in-use",
+                "newBookingStatus": "active",
+                "action": "start_booking"
+            }
+            try:
+                events_client.put_rule(
+                    Name=start_rule_name,
+                    ScheduleExpression=f"at({start_time.strftime('%Y-%m-%dT%H:%M:%S')})", # Format for 'at' schedule
+                    State='ENABLED'
+                )
+                events_client.put_targets(
+                    Rule=start_rule_name,
+                    Targets=[
+                        {
+                            'Id': '1',
+                            'Arn': scheduled_status_update_lambda_arn,
+                            'Input': json.dumps(start_payload)
+                        }
+                    ]
+                )
+                print(f"Scheduled EventBridge rule '{start_rule_name}' for booking start time.")
+            except ClientError as e:
+                print(f"ERROR: EventBridge Client Error scheduling start rule: {e.response['Error']['Code']} - {e.response['Error']['Message']}")
+                print(traceback.format_exc())
+                # This is a non-critical error for the booking creation itself, but log it.
 
-            print(f"Booking {booking_ref_code} approved. Bike {bike_id} status updated to 'in-use'. Access Code: {access_code}")
+            # Rule 2: Set bike to 'available' and booking to 'completed' at booking end time
+            end_rule_name = f"dals-booking-end-{booking_ref_code}"
+            end_payload = {
+                "bikeId": bike_id,
+                "bookingReferenceCode": booking_ref_code,
+                "newBikeStatus": "available",
+                "newBookingStatus": "completed",
+                "action": "end_booking",
+                "cleanupRules": [start_rule_name, end_rule_name] # Pass rules to cleanup
+            }
+            try:
+                events_client.put_rule(
+                    Name=end_rule_name,
+                    ScheduleExpression=f"at({end_time.strftime('%Y-%m-%dT%H:%M:%S')})", # Format for 'at' schedule
+                    State='ENABLED'
+                )
+                events_client.put_targets(
+                    Rule=end_rule_name,
+                    Targets=[
+                        {
+                            'Id': '1',
+                            'Arn': scheduled_status_update_lambda_arn,
+                            'Input': json.dumps(end_payload)
+                        }
+                    ]
+                )
+                print(f"Scheduled EventBridge rule '{end_rule_name}' for booking end time.")
+            except ClientError as e:
+                print(f"ERROR: EventBridge Client Error scheduling end rule: {e.response['Error']['Code']} - {e.response['Error']['Message']}")
+                print(traceback.format_exc())
+                # This is a non-critical error for the booking creation itself, but log it.
+
 
         except json.JSONDecodeError:
             print(f"ERROR: Invalid JSON in SQS message body for record ID: {record.get('messageId')}. Skipping record.")
             print(traceback.format_exc())
-            # Let Lambda runtime handle retry for this message
         except ClientError as e:
-            print(f"ERROR: DynamoDB Client Error during booking processing for {booking_ref_code}: {e.response['Error']['Code']} - {e.response['Error']['Message']}")
+            print(f"ERROR: DynamoDB/EventBridge Client Error during booking processing for {booking_ref_code}: {e.response['Error']['Code']} - {e.response['Error']['Message']}")
             print(traceback.format_exc())
-            raise # Re-raise to signal SQS to retry this message
+            raise
         except Exception as e:
             print(f"CRITICAL ERROR: Unhandled exception processing SQS record for {booking_ref_code}: {e}")
             print(traceback.format_exc())
-            raise # Re-raise for retry
+            raise
 
     print(f"END RequestId: {context.aws_request_id}")
     return {

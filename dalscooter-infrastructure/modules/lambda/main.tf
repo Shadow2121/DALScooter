@@ -1,6 +1,9 @@
 # modules/lambda/main.tf
 # Configures Lambda functions and IAM roles for authentication, notifications, and application logic.
 
+data "aws_region" "current" {}
+data "aws_caller_identity" "current" {}
+
 # IAM role for all Lambda functions
 resource "aws_iam_role" "auth_lambda_exec_role" {
   name = "DALScooterAuthLambdaRole"
@@ -64,6 +67,16 @@ resource "aws_iam_role_policy" "auth_lambda_policy" {
           "sqs:*"
         ]
         Resource = var.booking_requests_queue_arn
+      },
+      { # NEW: EventBridge permissions for process_booking_request lambda to create/delete rules
+        Effect = "Allow"
+        Action = [
+          "events:PutRule",
+          "events:PutTargets",
+          "events:RemoveTargets",
+          "events:DeleteRule"
+        ]
+        Resource = "arn:aws:events:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:rule/dals-booking-*" # Specific to our rule names
       }
     ]
   })
@@ -509,6 +522,7 @@ resource "aws_lambda_function" "process_booking_request_lambda" {
     variables = {
       BOOKINGS_TABLE_NAME = var.bookings_table_name
       BIKES_TABLE_NAME    = var.bikes_table_name
+      SCHEDULED_STATUS_UPDATE_LAMBDA_ARN = aws_lambda_function.update_bike_status_on_schedule_lambda.arn
     }
   }
 
@@ -525,6 +539,88 @@ resource "aws_lambda_event_source_mapping" "process_booking_request_sqs_trigger"
   enabled          = true
   # REMOVED: FIFO-specific attributes like batch_window and source_access_configuration
 }
+
+resource "aws_lambda_function" "update_bike_status_on_schedule_lambda" {
+  function_name = "dals_update_bike_status_on_schedule"
+  handler       = "update_bike_status_on_schedule.lambda_handler"
+  runtime       = "python3.11"
+  filename      = "lambda_functions/bikes/update_bike_status_on_schedule.zip"
+  source_code_hash = filebase64sha256("lambda_functions/bikes/update_bike_status_on_schedule.zip")
+  timeout       = 60
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      BIKES_TABLE_NAME    = var.bikes_table_name
+      BOOKINGS_TABLE_NAME = var.bookings_table_name
+    }
+  }
+
+  tags = {
+    Name = "dals_update_bike_status_on_schedule_lambda"
+  }
+}
+
+# NEW: Permission for EventBridge to invoke update_bike_status_on_schedule_lambda
+resource "aws_lambda_permission" "allow_events_to_invoke_update_bike_status" {
+  statement_id  = "AllowExecutionFromEventBridge"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.update_bike_status_on_schedule_lambda.function_name
+  principal     = "events.amazonaws.com"
+  source_arn    = "arn:aws:events:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:rule/dals-booking-*"
+}
+
+# NEW: Lambda function for checking and completing expired bookings (recurring)
+resource "aws_lambda_function" "check_and_complete_bookings_lambda" {
+  function_name = "dals_check_and_complete_bookings"
+  handler       = "check_and_complete_bookings.lambda_handler"
+  runtime       = "python3.11"
+  filename      = "lambda_functions/bookings/check_and_complete_bookings.zip"
+  source_code_hash = filebase64sha256("lambda_functions/bookings/check_and_complete_bookings.zip")
+  timeout       = 60
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      BOOKINGS_TABLE_NAME = var.bookings_table_name
+      BIKES_TABLE_NAME    = var.bikes_table_name
+    }
+  }
+
+  tags = {
+    Name = "dals_check_and_complete_bookings_lambda"
+  }
+}
+
+# NEW: EventBridge Rule for recurring check_and_complete_bookings
+resource "aws_cloudwatch_event_rule" "check_and_complete_bookings_rule" {
+  name                = "dals-check-and-complete-bookings-rule"
+  schedule_expression = "rate(15 minutes)" # User-defined schedule
+  is_enabled          = true
+
+  tags = {
+    Project = "DALScooter"
+  }
+}
+
+# NEW: EventBridge Target to invoke check_and_complete_bookings_lambda
+resource "aws_cloudwatch_event_target" "check_and_complete_bookings_target" {
+  rule      = aws_cloudwatch_event_rule.check_and_complete_bookings_rule.name
+  arn       = aws_lambda_function.check_and_complete_bookings_lambda.arn
+  target_id = "dals_check_and_complete_bookings_target"
+}
+
+# NEW: Permission for EventBridge to invoke check_and_complete_bookings_lambda
+resource "aws_lambda_permission" "allow_events_to_invoke_check_and_complete_bookings" {
+  statement_id  = "AllowExecutionFromEventBridgeRecurring"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.check_and_complete_bookings_lambda.function_name
+  principal     = "events.amazonaws.com"
+  source_arn    = aws_cloudwatch_event_rule.check_and_complete_bookings_rule.arn
+}
+
 
 # ... (existing bike franchise/admin lambdas) ...
 

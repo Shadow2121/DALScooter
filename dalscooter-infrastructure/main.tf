@@ -6,6 +6,9 @@ provider "aws" {
   region = var.region
 }
 
+data "aws_region" "current" {}
+data "aws_caller_identity" "current" {}
+
 # DynamoDB module for storing user data and application data (UPDATED)
 module "dynamodb" {
   source = "./modules/dynamodb"
