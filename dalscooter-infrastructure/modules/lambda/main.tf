@@ -64,7 +64,6 @@ resource "aws_iam_role_policy" "auth_lambda_policy" {
       {
         Effect = "Allow"
         Action = [
-<<<<<<< HEAD
           "sqs:*"
         ]
         Resource = var.booking_requests_queue_arn
@@ -78,8 +77,10 @@ resource "aws_iam_role_policy" "auth_lambda_policy" {
           "events:DeleteRule"
         ]
         Resource = "arn:aws:events:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:rule/dals-booking-*" # Specific to our rule names
-      }
-=======
+      },
+      {
+        Effect = "Allow"
+        Action = [
           "s3:PutObject",
           "s3:PutObjectAcl"
         ]
@@ -88,7 +89,6 @@ resource "aws_iam_role_policy" "auth_lambda_policy" {
           "${var.feedback_export_bucket_arn}/*"
         ]
       },
->>>>>>> c44750db71b86dc61e99481d6de17f3727d37dfa
     ]
   })
 }
