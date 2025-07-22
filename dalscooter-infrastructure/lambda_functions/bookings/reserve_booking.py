@@ -23,21 +23,18 @@ def lambda_handler(event, context):
     print(f"Incoming event: {json.dumps(event)}")
 
     dynamodb = boto3.resource('dynamodb')
-    sqs_client = boto3.client('sqs') # Initialize SQS client
-
     bookings_table_name = os.environ.get('BOOKINGS_TABLE_NAME', 'DALScooter_Bookings')
     bikes_table_name = os.environ.get('BIKES_TABLE_NAME', 'DALScooter_Bikes')
-    sqs_queue_url = os.environ.get('BOOKING_REQUESTS_QUEUE_URL') # Get SQS Queue URL from env var
 
-    if not bookings_table_name or not bikes_table_name or not sqs_queue_url:
-        print("ERROR: Environment variables for tables or SQS queue not set.")
+    if not bookings_table_name or not bikes_table_name:
+        print("ERROR: Environment variables for tables not set.")
         return {
             'statusCode': 500,
-            'body': json.dumps({'message': 'Configuration error: Table names or SQS queue URL not set.'})
+            'body': json.dumps({'message': 'Configuration error: Table names not set.'})
         }
 
-    bikes_table = dynamodb.Table(bikes_table_name)
     bookings_table = dynamodb.Table(bookings_table_name)
+    bikes_table = dynamodb.Table(bikes_table_name)
 
     try:
         body = json.loads(event.get('body', '{}'))
@@ -98,24 +95,26 @@ def lambda_handler(event, context):
                 }
             if bike.get('status') != 'available':
                 return {
-                    'statusCode': 409, # Conflict
+                    'statusCode': 409,
                     'body': json.dumps({'message': f'Bike is not available. Current status: {bike.get("status")}'})
                 }
         except ClientError as e:
-            print(f"ERROR: DynamoDB Client Error fetching bike for pre-check: {e.response['Error']['Code']} - {e.response['Error']['Message']}")
+            print(f"ERROR: DynamoDB Client Error fetching bike: {e.response['Error']['Code']} - {e.response['Error']['Message']}")
             print(traceback.format_exc())
             return {
                 'statusCode': 500,
-                'body': json.dumps({'message': f'Error during initial bike availability check: {e.response["Error"]["Message"]}'})
+                'body': json.dumps({'message': f'Error checking bike availability: {e.response["Error"]["Message"]}'})
             }
 
 
         try:
+            # Query the GSI using only bikeId (hash key)
             bookings_for_bike_response = bookings_table.query(
                 IndexName='BikeIdStatusIndex',
                 KeyConditionExpression=Key('bikeId').eq(bike_id)
             )
             
+            # Filter in Python for desired statuses
             existing_active_bookings = [
                 b for b in bookings_for_bike_response.get('Items', [])
                 if b.get('status') in ['active', 'pending_approval', 'approved']
@@ -127,49 +126,56 @@ def lambda_handler(event, context):
 
                 if (start_time < existing_end) and (end_time > existing_start):
                     return {
-                        'statusCode': 409, # Conflict
+                        'statusCode': 409,
                         'body': json.dumps({'message': 'Bike is already booked or pending approval for the requested time slot.'})
                     }
         except ClientError as e:
-            print(f"ERROR: DynamoDB Client Error checking booking overlaps for pre-check: {e.response['Error']['Code']} - {e.response['Error']['Message']}")
+            print(f"ERROR: DynamoDB Client Error checking booking overlaps: {e.response['Error']['Code']} - {e.response['Error']['Message']}")
             print(traceback.format_exc())
             return {
                 'statusCode': 500,
-                'body': json.dumps({'message': f'Error during initial booking overlap check: {e.response["Error"]["Message"]}'})
+                'body': json.dumps({'message': f'Error checking booking overlaps: {e.response["Error"]["Message"]}'})
             }
 
+
         booking_reference_code = str(uuid.uuid4())
-        booking_request_message = {
+        booking_item = {
             'bookingReferenceCode': booking_reference_code,
             'userId': customer_id,
             'bikeId': bike_id,
             'bikeType': bike.get('model'),
             'startTime': start_time_str,
             'endTime': end_time_str,
-            'createdAt': datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+            'status': 'pending_approval',
+            'createdAt': datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z'),
+            'accessCode': 'PENDING'
         }
 
         try:
-            sqs_client.send_message(
-                QueueUrl=sqs_queue_url,
-                MessageBody=json.dumps(booking_request_message)
-                # REMOVED: MessageDeduplicationId and MessageGroupId for Standard Queue
+            bookings_table.put_item(Item=booking_item)
+
+            bikes_table.update_item(
+                Key={'bikeId': bike_id},
+                UpdateExpression="SET #s = :status",
+                ExpressionAttributeNames={"#s": "status"},
+                ExpressionAttributeValues={":status": "pending"}
             )
-            print(f"Booking request for {booking_reference_code} sent to SQS queue.")
+            print(f"Booking created: {booking_reference_code} for user {customer_id}. Bike status updated to 'pending'.")
 
         except ClientError as e:
-            print(f"ERROR: SQS Client Error sending message: {e.response['Error']['Code']} - {e.response['Error']['Message']}")
+            print(f"ERROR: DynamoDB Client Error creating booking or updating bike status: {e.response['Error']['Code']} - {e.response['Error']['Message']}")
             print(traceback.format_exc())
             return {
                 'statusCode': 500,
-                'body': json.dumps({'message': f'Error sending booking request to queue: {e.response["Error"]["Message"]}'})
+                'body': json.dumps({'message': f'Error saving booking or updating bike status: {e.response["Error"]["Message"]}'})
             }
 
+
         return {
-            'statusCode': 202, # Accepted
+            'statusCode': 201,
             'headers': {'Content-Type': 'application/json'},
             'body': json.dumps({
-                'message': 'Booking request submitted successfully. Processing in background.',
+                'message': 'Booking request submitted successfully. Awaiting approval.',
                 'bookingReferenceCode': booking_reference_code
             })
         }
