@@ -46,6 +46,8 @@ module "lambda" {
   # Pass SQS queue ARN to Lambda module for permissions and triggers
   booking_requests_queue_arn = module.sqs.booking_requests_queue_arn
   booking_requests_queue_url = module.sqs.booking_requests_queue_url
+  feedback_export_bucket_arn = module.s3.feedback_export_bucket_arn
+  feedback_export_bucket_name = module.s3.feedback_export_bucket_name
 }
 
 # NEW: API Gateway module for exposing Lambda functions
@@ -63,4 +65,10 @@ module "api_gateway" {
   get_booking_history_lambda   = module.lambda.get_booking_history_lambda
   cancel_booking_lambda        = module.lambda.cancel_booking_lambda
   update_booking_lambda        = module.lambda.update_booking_lambda
+  export_feedback_to_s3_lambda = module.lambda.export_feedback_to_s3_lambda
+}
+
+module "s3" {
+  source      = "./modules/s3"
+  environment = var.environment
 }

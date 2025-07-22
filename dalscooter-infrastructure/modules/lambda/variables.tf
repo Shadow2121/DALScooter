@@ -55,5 +55,12 @@ variable "booking_requests_queue_arn" {
 
 variable "booking_requests_queue_url" {
   description = "The URL of the SQS queue for booking requests."
+variable "feedback_export_bucket_arn" {
+  description = "ARN of the S3 bucket for feedback export."
+  type        = string
+}
+
+variable "feedback_export_bucket_name" {
+  description = "Name of the S3 bucket for feedback export."
   type        = string
 }

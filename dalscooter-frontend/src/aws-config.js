@@ -1,5 +1,5 @@
 // src/aws-config.js
-import { Amplify } from 'aws-amplify';
+import { Amplify } from "aws-amplify";
 
 export const amplifyConfig = {
   Auth: {

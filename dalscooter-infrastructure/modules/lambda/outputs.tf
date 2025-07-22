@@ -105,4 +105,7 @@ output "process_booking_request_lambda" {
 output "update_bike_status_on_schedule_lambda" {
   description = "The Lambda function object for updating bike status on schedule."
   value       = aws_lambda_function.update_bike_status_on_schedule_lambda
+output "export_feedback_to_s3_lambda" {
+  description = "The export_feedback_to_s3 Lambda function object."
+  value       = aws_lambda_function.export_feedback_to_s3_lambda
 }
