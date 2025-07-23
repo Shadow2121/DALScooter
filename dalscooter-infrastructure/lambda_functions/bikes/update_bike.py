@@ -20,6 +20,17 @@ def lambda_handler(event, context):
     print(f"START RequestId: {context.aws_request_id}")
     print(f"Incoming event: {json.dumps(event)}")
 
+    user_groups = event.get('requestContext', {}).get('authorizer', {}).get('claims', {}).get('cognito:groups', [])
+    if isinstance(user_groups, str): # Handle single group as string
+        user_groups = [user_groups]
+    
+    if "AdminGroup" not in user_groups:
+        print(f"Authorization failed: User not in AdminGroup. Groups: {user_groups}")
+        return {
+            'statusCode': 403,
+            'body': json.dumps({'message': 'Forbidden: Only Franchise Operators can add bikes.'})
+        }
+
     dynamodb = boto3.resource('dynamodb')
     bikes_table_name = os.environ.get('BIKES_TABLE_NAME', 'DALScooter_Bikes')
 
