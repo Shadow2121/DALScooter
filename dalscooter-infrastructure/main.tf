@@ -36,6 +36,8 @@ module "lambda" {
   bookings_table_name  = module.dynamodb.bookings_table_name
   feedback_table_arn   = module.dynamodb.feedback_table_arn
   feedback_table_name  = module.dynamodb.feedback_table_name
+  feedback_export_bucket_arn = module.s3.feedback_export_bucket_arn
+  feedback_export_bucket_name = module.s3.feedback_export_bucket_name
 }
 
 # NEW: API Gateway module for exposing Lambda functions
@@ -53,6 +55,7 @@ module "api_gateway" {
   get_booking_history_lambda   = module.lambda.get_booking_history_lambda
   cancel_booking_lambda        = module.lambda.cancel_booking_lambda
   update_booking_lambda        = module.lambda.update_booking_lambda
+  export_feedback_to_s3_lambda = module.lambda.export_feedback_to_s3_lambda
 }
 
 module "s3" {

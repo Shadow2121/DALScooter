@@ -57,7 +57,18 @@ resource "aws_iam_role_policy" "auth_lambda_policy" {
           "logs:PutLogEvents"
         ]
         Resource = "*"
-      }
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:PutObject",
+          "s3:PutObjectAcl"
+        ]
+        Resource = [
+          var.feedback_export_bucket_arn,
+          "${var.feedback_export_bucket_arn}/*"
+        ]
+      },
     ]
   })
 }
@@ -596,9 +607,6 @@ resource "aws_lambda_function" "resolve_concern_lambda" {
   }
 }
 
-# ... (existing bike franchise/admin lambdas) ...
-
-
 #SES Lambda Configuration
 
 resource "aws_iam_role" "ses_lambda_exec_role" {
@@ -659,4 +667,32 @@ resource "aws_lambda_function" "send_email" {
 
   filename      = data.archive_file.lambda_zip_send_email.output_path
   source_code_hash = data.archive_file.lambda_zip_send_email.output_base64sha256
+}
+
+data "archive_file" "lambda_zip_export_feedback_to_s3" {
+  type        = "zip"
+  source_file  = "${path.root}/lambda_functions/bookings/export_feedback_to_s3.py"
+  output_path = "${path.root}/lambda_functions/build/bookings/export_feedback_to_s3.zip"
+}
+
+resource "aws_lambda_function" "export_feedback_to_s3_lambda" {
+  function_name = "dals_export_feedback_to_s3"
+  handler       = "export_feedback_to_s3.lambda_handler"
+  runtime       = "python3.11"
+  filename      = data.archive_file.lambda_zip_export_feedback_to_s3.output_path
+  source_code_hash = data.archive_file.lambda_zip_export_feedback_to_s3.output_base64sha256
+  timeout       = 60
+  memory_size   = 256
+  role          = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      FEEDBACK_TABLE_NAME      = var.feedback_table_name
+      FEEDBACK_EXPORT_BUCKET   = var.feedback_export_bucket_name
+    }
+  }
+
+  tags = {
+    Name = "dals_export_feedback_to_s3_lambda"
+  }
 }

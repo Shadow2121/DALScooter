@@ -85,6 +85,13 @@ resource "aws_api_gateway_resource" "admin_stats_resource" {
   path_part   = "stats"
 }
 
+# Admin Export Feedback Resource: /admin/export-feedback
+resource "aws_api_gateway_resource" "admin_export_feedback_resource" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  parent_id   = aws_api_gateway_resource.admin_resource.id
+  path_part   = "export-feedback"
+}
+
 
 # METHODS AND INTEGRATIONS
 
@@ -439,6 +446,32 @@ resource "aws_lambda_permission" "update_booking_api_gateway_permission" {
 }
 
 
+# Method: POST /admin/export-feedback (export_feedback_to_s3)
+resource "aws_api_gateway_method" "export_feedback_to_s3_post_method" {
+  rest_api_id   = aws_api_gateway_rest_api.dals_api.id
+  resource_id   = aws_api_gateway_resource.admin_export_feedback_resource.id
+  http_method   = "POST"
+  authorization = "COGNITO_USER_POOLS"
+  authorizer_id = aws_api_gateway_authorizer.cognito_authorizer.id
+}
+
+resource "aws_api_gateway_integration" "export_feedback_to_s3_integration" {
+  rest_api_id             = aws_api_gateway_rest_api.dals_api.id
+  resource_id             = aws_api_gateway_resource.admin_export_feedback_resource.id
+  http_method             = aws_api_gateway_method.export_feedback_to_s3_post_method.http_method
+  integration_http_method = "POST"
+  type                    = "AWS_PROXY"
+  uri                     = var.export_feedback_to_s3_lambda.invoke_arn
+}
+
+resource "aws_lambda_permission" "export_feedback_to_s3_api_gateway_permission" {
+  statement_id  = "AllowAPIGatewayInvokeExportFeedbackToS3"
+  action        = "lambda:InvokeFunction"
+  function_name = var.export_feedback_to_s3_lambda.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/*"
+}
+
 # API Gateway Deployment (UPDATED depends_on and triggers)
 resource "aws_api_gateway_deployment" "dals_api_deployment" {
   depends_on = [
@@ -454,6 +487,7 @@ resource "aws_api_gateway_deployment" "dals_api_deployment" {
     aws_api_gateway_integration.get_booking_history_integration,
     aws_api_gateway_integration.cancel_booking_integration,
     aws_api_gateway_integration.update_booking_integration,
+    aws_api_gateway_integration.export_feedback_to_s3_integration, # ADDED THIS LINE
   ]
 
   rest_api_id = aws_api_gateway_rest_api.dals_api.id
@@ -483,6 +517,8 @@ resource "aws_api_gateway_deployment" "dals_api_deployment" {
       aws_api_gateway_integration.cancel_booking_integration,
       aws_api_gateway_method.update_booking_put_method,
       aws_api_gateway_integration.update_booking_integration,
+      aws_api_gateway_method.export_feedback_to_s3_post_method, # ADDED THIS LINE
+      aws_api_gateway_integration.export_feedback_to_s3_integration, # ADDED THIS LINE
     ]))
   }
 

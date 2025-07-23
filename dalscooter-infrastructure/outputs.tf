@@ -21,3 +21,13 @@ output "api_gateway_invoke_url" {
   description = "The invoke URL for the DALScooter API Gateway"
   value       = module.api_gateway.api_gateway_invoke_url
 }
+
+output "feedback_export_bucket_name" {
+  description = "Name of the S3 bucket for feedback export."
+  value       = module.s3.feedback_export_bucket_name
+}
+
+output "feedback_export_bucket_arn" {
+  description = "ARN of the S3 bucket for feedback export."
+  value       = module.s3.feedback_export_bucket_arn
+}
