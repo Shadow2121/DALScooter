@@ -29,7 +29,7 @@ resource "aws_sqs_queue_policy" "dalscooter_notification_queue_policy" {
 #Trigger Lambda when there is a message in SQS.
 resource "aws_lambda_event_source_mapping" "sqs_trigger" {
   event_source_arn = aws_sqs_queue.dalscooter_notification_queue.arn
-  function_name    = aws_lambda_function.my_lambda.arn
+  function_name    = var.send_email_lambda_arn
   batch_size       = 10
   enabled          = true
 }
