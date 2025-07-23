@@ -628,13 +628,19 @@ resource "aws_lambda_function" "resolve_concern_lambda" {
   }
 }
 
+data "archive_file" "lambda_zip_process_booking_request" {
+  type        = "zip"
+  source_file  = "${path.root}/lambda_functions/bookings/process_booking_request.py"
+  output_path = "${path.root}/lambda_functions/build/bookings/process_booking_request.zip"
+}
+
 # NEW: Lambda function for processing SQS booking requests
 resource "aws_lambda_function" "process_booking_request_lambda" {
   function_name = "dals_process_booking_request"
   handler       = "process_booking_request.lambda_handler"
   runtime       = "python3.11"
-  filename      = "lambda_functions/bookings/process_booking_request.zip"
-  source_code_hash = filebase64sha256("lambda_functions/bookings/process_booking_request.zip")
+  filename      = data.archive_file.lambda_zip_process_booking_request.source_file
+  source_code_hash = data.archive_file.lambda_zip_process_booking_request.output_path
   timeout       = 60 # Allow more time for processing multiple SQS messages
   memory_size   = 128
   role          = aws_iam_role.auth_lambda_exec_role.arn # Reusing the existing role
@@ -661,12 +667,18 @@ resource "aws_lambda_event_source_mapping" "process_booking_request_sqs_trigger"
   # REMOVED: FIFO-specific attributes like batch_window and source_access_configuration
 }
 
+data "archive_file" "lambda_zip_update_bike_status_on_schedule" {
+  type        = "zip"
+  source_file  = "${path.root}/lambda_functions/bikes/update_bike_status_on_schedule.py"
+  output_path = "${path.root}/lambda_functions/build/bikes/update_bike_status_on_schedule.zip"
+}
+
 resource "aws_lambda_function" "update_bike_status_on_schedule_lambda" {
   function_name = "dals_update_bike_status_on_schedule"
   handler       = "update_bike_status_on_schedule.lambda_handler"
   runtime       = "python3.11"
-  filename      = "lambda_functions/bikes/update_bike_status_on_schedule.zip"
-  source_code_hash = filebase64sha256("lambda_functions/bikes/update_bike_status_on_schedule.zip")
+  filename      = data.archive_file.lambda_zip_update_bike_status_on_schedule.source_file
+  source_code_hash = data.archive_file.lambda_zip_update_bike_status_on_schedule.output_path
   timeout       = 60
   memory_size   = 128
   role          = aws_iam_role.auth_lambda_exec_role.arn
@@ -692,13 +704,19 @@ resource "aws_lambda_permission" "allow_events_to_invoke_update_bike_status" {
   source_arn    = "arn:aws:events:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:rule/dals-booking-*"
 }
 
+data "archive_file" "lambda_zip_check_and_complete_bookings" {
+  type        = "zip"
+  source_file  = "${path.root}/lambda_functions/bookings/check_and_complete_bookings.py"
+  output_path = "${path.root}/lambda_functions/build/bookings/check_and_complete_bookings.zip"
+}
+
 # NEW: Lambda function for checking and completing expired bookings (recurring)
 resource "aws_lambda_function" "check_and_complete_bookings_lambda" {
   function_name = "dals_check_and_complete_bookings"
   handler       = "check_and_complete_bookings.lambda_handler"
   runtime       = "python3.11"
-  filename      = "lambda_functions/bookings/check_and_complete_bookings.zip"
-  source_code_hash = filebase64sha256("lambda_functions/bookings/check_and_complete_bookings.zip")
+  filename      = data.archive_file.lambda_zip_check_and_complete_bookings.source_file
+  source_code_hash = data.archive_file.lambda_zip_check_and_complete_bookings.output_path
   timeout       = 60
   memory_size   = 128
   role          = aws_iam_role.auth_lambda_exec_role.arn
