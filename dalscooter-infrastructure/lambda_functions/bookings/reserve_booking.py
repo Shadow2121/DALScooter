@@ -8,7 +8,6 @@ from boto3.dynamodb.conditions import Key, Attr
 from botocore.exceptions import ClientError
 import traceback
 
-# Custom JSON encoder to handle Decimal types
 class DecimalEncoder(json.JSONEncoder):
     def default(self, obj):
         if isinstance(obj, Decimal):
@@ -23,11 +22,11 @@ def lambda_handler(event, context):
     print(f"Incoming event: {json.dumps(event)}")
 
     dynamodb = boto3.resource('dynamodb')
-    sqs_client = boto3.client('sqs') # Initialize SQS client
+    sqs_client = boto3.client('sqs')
 
     bookings_table_name = os.environ.get('BOOKINGS_TABLE_NAME', 'DALScooter_Bookings')
     bikes_table_name = os.environ.get('BIKES_TABLE_NAME', 'DALScooter_Bikes')
-    sqs_queue_url = os.environ.get('BOOKING_REQUESTS_QUEUE_URL') # Get SQS Queue URL from env var
+    sqs_queue_url = os.environ.get('BOOKING_REQUESTS_QUEUE_URL')
 
     if not bookings_table_name or not bikes_table_name or not sqs_queue_url:
         print("ERROR: Environment variables for tables or SQS queue not set.")
@@ -98,7 +97,7 @@ def lambda_handler(event, context):
                 }
             if bike.get('status') != 'available':
                 return {
-                    'statusCode': 409, # Conflict
+                    'statusCode': 409,
                     'body': json.dumps({'message': f'Bike is not available. Current status: {bike.get("status")}'})
                 }
         except ClientError as e:
@@ -127,7 +126,7 @@ def lambda_handler(event, context):
 
                 if (start_time < existing_end) and (end_time > existing_start):
                     return {
-                        'statusCode': 409, # Conflict
+                        'statusCode': 409,
                         'body': json.dumps({'message': 'Bike is already booked or pending approval for the requested time slot.'})
                     }
         except ClientError as e:
@@ -146,14 +145,14 @@ def lambda_handler(event, context):
             'bikeType': bike.get('model'),
             'startTime': start_time_str,
             'endTime': end_time_str,
-            'createdAt': datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+            'createdAt': datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z'),
+            'ratePerHour': bike.get('ratePerHour')
         }
 
         try:
             sqs_client.send_message(
                 QueueUrl=sqs_queue_url,
                 MessageBody=json.dumps(booking_request_message)
-                # REMOVED: MessageDeduplicationId and MessageGroupId for Standard Queue
             )
             print(f"Booking request for {booking_reference_code} sent to SQS queue.")
 
@@ -166,7 +165,7 @@ def lambda_handler(event, context):
             }
 
         return {
-            'statusCode': 202, # Accepted
+            'statusCode': 202,
             'headers': {'Content-Type': 'application/json'},
             'body': json.dumps({
                 'message': 'Booking request submitted successfully. Processing in background.',
