@@ -82,3 +82,13 @@ variable "feedback_export_bucket_name" {
   description = "Name of the S3 bucket for feedback export."
   type        = string
 }
+
+variable "notification_queue_arn" {
+  description = "The ARN of the SQS queue for notification."
+  type        = string
+}
+
+variable "notification_queue_url" {
+  description = "The URL of the SQS queue for notification."
+  type = string
+}

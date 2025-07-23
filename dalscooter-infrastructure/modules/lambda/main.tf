@@ -200,6 +200,11 @@ resource "aws_lambda_function" "post_confirmation" {
   runtime          = "python3.11"
   filename      = data.archive_file.lambda_zip_post_confirmation.output_path
   source_code_hash = data.archive_file.lambda_zip_post_confirmation.output_base64sha256
+  environment {
+    variables = {
+      SQS_QUEUE_URL = var.notification_queue_url
+    }
+  }
 }
 
 resource "aws_lambda_permission" "post_confirmation_permission" {
@@ -223,6 +228,11 @@ resource "aws_lambda_function" "post_authentication" {
   runtime          = "python3.11"
   filename      = data.archive_file.lambda_zip_post_authentication.output_path
   source_code_hash = data.archive_file.lambda_zip_post_authentication.output_base64sha256
+  environment {
+    variables = {
+      SQS_QUEUE_URL = var.notification_queue_url
+    }
+  }
 }
 
 resource "aws_lambda_permission" "post_authentication_permission" {
@@ -559,22 +569,22 @@ resource "aws_lambda_function" "update_booking_lambda" {
 data "archive_file" "lambda_zip_raise_concern" {
   type        = "zip"
   source_file  = "${path.root}/lambda_functions/concern/raise_concern.py"
-  output_path = "${path.root}/lambda_functions/concern/raise_concern.zip"
+  output_path = "${path.root}/lambda_functions/build/concern/raise_concern.zip"
 }
 
 resource "aws_lambda_function" "raise_concern_lambda" {
-  function_name = "dals_update_booking"
+  function_name = "dals_raise_concern"
   handler       = "raise_concern.lambda_handler"
   runtime       = "python3.11"
-  filename      = data.archive_file.lambda_zip_raise_concern.source_file
-  source_code_hash = data.archive_file.lambda_zip_raise_concern.output_path
+  filename      = data.archive_file.lambda_zip_raise_concern.output_path
+  source_code_hash = data.archive_file.lambda_zip_raise_concern.output_base64sha256
   timeout       = 30
   memory_size   = 128
   role          = aws_iam_role.auth_lambda_exec_role.arn
 
   environment {
     variables = {
-      URER_POOL_ID = var.user_pool_id
+      USER_POOL_ID = var.user_pool_id
       FRANCHISE_USER_GROUP_NAME = var.franchise_user_group_name
     }
   }
@@ -588,15 +598,15 @@ resource "aws_lambda_function" "raise_concern_lambda" {
 data "archive_file" "lambda_zip_get_all_concerns" {
   type        = "zip"
   source_file  = "${path.root}/lambda_functions/concern/get_all_concerns.py"
-  output_path = "${path.root}/lambda_functions/concern/get_all_concerns.zip"
+  output_path = "${path.root}/lambda_functions/build/concern/get_all_concerns.zip"
 }
 
 resource "aws_lambda_function" "get_all_concerns_lambda" {
   function_name = "dals_get_all_concerns"
   handler       = "get_all_concerns.lambda_handler"
   runtime       = "python3.11"
-  filename      = data.archive_file.lambda_zip_get_all_concerns.source_file
-  source_code_hash = data.archive_file.lambda_zip_get_all_concerns.output_path
+  filename      = data.archive_file.lambda_zip_get_all_concerns.output_path
+  source_code_hash = data.archive_file.lambda_zip_get_all_concerns.output_base64sha256
   timeout       = 30
   memory_size   = 128
   role          = aws_iam_role.auth_lambda_exec_role.arn
@@ -610,15 +620,15 @@ resource "aws_lambda_function" "get_all_concerns_lambda" {
 data "archive_file" "lambda_zip_resolve_concern" {
   type        = "zip"
   source_file  = "${path.root}/lambda_functions/concern/resolve_concern.py"
-  output_path = "${path.root}/lambda_functions/concern/resolve_concern.zip"
+  output_path = "${path.root}/lambda_functions/build/concern/resolve_concern.zip"
 }
 
 resource "aws_lambda_function" "resolve_concern_lambda" {
   function_name = "dals_resolve_concern"
   handler       = "resolve_concern.lambda_handler"
   runtime       = "python3.11"
-  filename      = data.archive_file.lambda_zip_resolve_concern.source_file
-  source_code_hash = data.archive_file.lambda_zip_resolve_concern.output_path
+  filename      = data.archive_file.lambda_zip_resolve_concern.output_path
+  source_code_hash = data.archive_file.lambda_zip_resolve_concern.output_base64sha256
   timeout       = 30
   memory_size   = 128
   role          = aws_iam_role.auth_lambda_exec_role.arn
@@ -639,8 +649,8 @@ resource "aws_lambda_function" "process_booking_request_lambda" {
   function_name = "dals_process_booking_request"
   handler       = "process_booking_request.lambda_handler"
   runtime       = "python3.11"
-  filename      = data.archive_file.lambda_zip_process_booking_request.source_file
-  source_code_hash = data.archive_file.lambda_zip_process_booking_request.output_path
+  filename      = data.archive_file.lambda_zip_process_booking_request.output_path
+  source_code_hash = data.archive_file.lambda_zip_process_booking_request.output_base64sha256
   timeout       = 60 # Allow more time for processing multiple SQS messages
   memory_size   = 128
   role          = aws_iam_role.auth_lambda_exec_role.arn # Reusing the existing role
@@ -677,8 +687,8 @@ resource "aws_lambda_function" "update_bike_status_on_schedule_lambda" {
   function_name = "dals_update_bike_status_on_schedule"
   handler       = "update_bike_status_on_schedule.lambda_handler"
   runtime       = "python3.11"
-  filename      = data.archive_file.lambda_zip_update_bike_status_on_schedule.source_file
-  source_code_hash = data.archive_file.lambda_zip_update_bike_status_on_schedule.output_path
+  filename      = data.archive_file.lambda_zip_update_bike_status_on_schedule.output_path
+  source_code_hash = data.archive_file.lambda_zip_update_bike_status_on_schedule.output_base64sha256
   timeout       = 60
   memory_size   = 128
   role          = aws_iam_role.auth_lambda_exec_role.arn
@@ -715,8 +725,8 @@ resource "aws_lambda_function" "check_and_complete_bookings_lambda" {
   function_name = "dals_check_and_complete_bookings"
   handler       = "check_and_complete_bookings.lambda_handler"
   runtime       = "python3.11"
-  filename      = data.archive_file.lambda_zip_check_and_complete_bookings.source_file
-  source_code_hash = data.archive_file.lambda_zip_check_and_complete_bookings.output_path
+  filename      = data.archive_file.lambda_zip_check_and_complete_bookings.output_path
+  source_code_hash = data.archive_file.lambda_zip_check_and_complete_bookings.output_base64sha256
   timeout       = 60
   memory_size   = 128
   role          = aws_iam_role.auth_lambda_exec_role.arn
@@ -737,7 +747,7 @@ resource "aws_lambda_function" "check_and_complete_bookings_lambda" {
 resource "aws_cloudwatch_event_rule" "check_and_complete_bookings_rule" {
   name                = "dals-check-and-complete-bookings-rule"
   schedule_expression = "rate(15 minutes)" # User-defined schedule
-  is_enabled          = true
+  state               = "ENABLED"
 
   tags = {
     Project = "DALScooter"
@@ -820,7 +830,7 @@ resource "aws_lambda_function" "send_email" {
   function_name = "notification-lambda"
   role          = aws_iam_role.ses_lambda_exec_role.arn
   runtime       = "python3.12"
-  handler       = "lambda_function.lambda_handler"
+  handler       = "send_email.lambda_handler"
   timeout       = 10
 
   filename      = data.archive_file.lambda_zip_send_email.output_path

@@ -24,12 +24,6 @@ module "cognito" {
   post_authentication_lambda_arn   = module.lambda.post_authentication_arn
 }
 
-module "sqs" {
-  source = "./modules/sns_sqs"
-  auth_lambda_role_arn = module.lambda.auth_lambda_role_arn
-  send_email_lambda_arn = module.lambda.send_email_lambda_arn
-}
-
 # Lambda module for authentication and application logic (UPDATED)
 module "lambda" {
   source               = "./modules/lambda"
@@ -47,8 +41,10 @@ module "lambda" {
   feedback_table_name  = module.dynamodb.feedback_table_name
   
   # Pass SQS queue ARN to Lambda module for permissions and triggers
-  booking_requests_queue_arn = module.sqs.booking_requests_queue_arn
-  booking_requests_queue_url = module.sqs.booking_requests_queue_url
+  booking_requests_queue_arn = module.sns_sqs.booking_requests_queue_arn
+  booking_requests_queue_url = module.sns_sqs.booking_requests_queue_url
+  notification_queue_arn = module.sns_sqs.sqs_queue_arn
+  notification_queue_url = module.sns_sqs.sqs_queue_url
   feedback_export_bucket_arn = module.s3.feedback_export_bucket_arn
   feedback_export_bucket_name = module.s3.feedback_export_bucket_name
 }
