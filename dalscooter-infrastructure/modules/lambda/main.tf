@@ -362,13 +362,20 @@ resource "aws_lambda_function" "get_admin_stats_lambda" {
 
 # NEW LAMBDA FUNCTIONS FOR BOOKING/RESERVATION MODULE
 
+
+data "archive_file" "lambda_zip_reserve_booking" {
+  type        = "zip"
+  source_file  = "${path.root}/lambda_functions/bookings/reserve_booking.py"
+  output_path = "${path.root}/lambda_functions/build/bookings/reserve_booking.zip"
+}
+
 # Lambda for POST /bookings/reserve
 resource "aws_lambda_function" "reserve_booking_lambda" {
   function_name = "dals_reserve_booking"
   handler       = "reserve_booking.lambda_handler"
   runtime       = "python3.11"
-  filename      = "lambda_functions/bookings/reserve_booking.zip"
-  source_code_hash = filebase64sha256("lambda_functions/bookings/reserve_booking.zip")
+  filename      = data.archive_file.lambda_zip_reserve_booking.output_path
+  source_code_hash = data.archive_file.lambda_zip_reserve_booking.output_base64sha256
   timeout       = 30
   memory_size   = 128
   role          = aws_iam_role.auth_lambda_exec_role.arn
@@ -385,16 +392,49 @@ resource "aws_lambda_function" "reserve_booking_lambda" {
   }
 }
 
-# Lambda for GET /bookings/{booking_reference_code}/access-code
+# --- Archive data sources for booking-related Lambdas ---
+
+data "archive_file" "lambda_zip_get_access_code" {
+  type        = "zip"
+  source_file = "${path.root}/lambda_functions/bookings/get_access_code.py"
+  output_path = "${path.root}/lambda_functions/build/bookings/get_access_code.zip"
+}
+
+data "archive_file" "lambda_zip_submit_feedback" {
+  type        = "zip"
+  source_file = "${path.root}/lambda_functions/bookings/submit_feedback.py"
+  output_path = "${path.root}/lambda_functions/build/bookings/submit_feedback.zip"
+}
+
+data "archive_file" "lambda_zip_get_booking_history" {
+  type        = "zip"
+  source_file = "${path.root}/lambda_functions/bookings/get_booking_history.py"
+  output_path = "${path.root}/lambda_functions/build/bookings/get_booking_history.zip"
+}
+
+data "archive_file" "lambda_zip_cancel_booking" {
+  type        = "zip"
+  source_file = "${path.root}/lambda_functions/bookings/cancel_booking.py"
+  output_path = "${path.root}/lambda_functions/build/bookings/cancel_booking.zip"
+}
+
+data "archive_file" "lambda_zip_update_booking" {
+  type        = "zip"
+  source_file = "${path.root}/lambda_functions/bookings/update_booking.py"
+  output_path = "${path.root}/lambda_functions/build/bookings/update_booking.zip"
+}
+
+# --- Lambda resources using the above archives ---
+
 resource "aws_lambda_function" "get_access_code_lambda" {
-  function_name = "dals_get_access_code"
-  handler       = "get_access_code.lambda_handler"
-  runtime       = "python3.11"
-  filename      = "lambda_functions/bookings/get_access_code.zip"
-  source_code_hash = filebase64sha256("lambda_functions/bookings/get_access_code.zip")
-  timeout       = 30
-  memory_size   = 128
-  role          = aws_iam_role.auth_lambda_exec_role.arn
+  function_name    = "dals_get_access_code"
+  handler          = "get_access_code.lambda_handler"
+  runtime          = "python3.11"
+  filename         = data.archive_file.lambda_zip_get_access_code.output_path
+  source_code_hash = data.archive_file.lambda_zip_get_access_code.output_base64sha256
+  timeout          = 30
+  memory_size      = 128
+  role             = aws_iam_role.auth_lambda_exec_role.arn
 
   environment {
     variables = {
@@ -407,16 +447,15 @@ resource "aws_lambda_function" "get_access_code_lambda" {
   }
 }
 
-# Lambda for POST /feedback/submit
 resource "aws_lambda_function" "submit_feedback_lambda" {
-  function_name = "dals_submit_feedback"
-  handler       = "submit_feedback.lambda_handler"
-  runtime       = "python3.11"
-  filename      = "lambda_functions/bookings/submit_feedback.zip"
-  source_code_hash = filebase64sha256("lambda_functions/bookings/submit_feedback.zip")
-  timeout       = 30
-  memory_size   = 128
-  role          = aws_iam_role.auth_lambda_exec_role.arn
+  function_name    = "dals_submit_feedback"
+  handler          = "submit_feedback.lambda_handler"
+  runtime          = "python3.11"
+  filename         = data.archive_file.lambda_zip_submit_feedback.output_path
+  source_code_hash = data.archive_file.lambda_zip_submit_feedback.output_base64sha256
+  timeout          = 30
+  memory_size      = 128
+  role             = aws_iam_role.auth_lambda_exec_role.arn
 
   environment {
     variables = {
@@ -429,16 +468,15 @@ resource "aws_lambda_function" "submit_feedback_lambda" {
   }
 }
 
-# Lambda for GET /bookings/history
 resource "aws_lambda_function" "get_booking_history_lambda" {
-  function_name = "dals_get_booking_history"
-  handler       = "get_booking_history.lambda_handler"
-  runtime       = "python3.11"
-  filename      = "lambda_functions/bookings/get_booking_history.zip"
-  source_code_hash = filebase64sha256("lambda_functions/bookings/get_booking_history.zip")
-  timeout       = 30
-  memory_size   = 128
-  role          = aws_iam_role.auth_lambda_exec_role.arn
+  function_name    = "dals_get_booking_history"
+  handler          = "get_booking_history.lambda_handler"
+  runtime          = "python3.11"
+  filename         = data.archive_file.lambda_zip_get_booking_history.output_path
+  source_code_hash = data.archive_file.lambda_zip_get_booking_history.output_base64sha256
+  timeout          = 30
+  memory_size      = 128
+  role             = aws_iam_role.auth_lambda_exec_role.arn
 
   environment {
     variables = {
@@ -451,21 +489,20 @@ resource "aws_lambda_function" "get_booking_history_lambda" {
   }
 }
 
-# Lambda for DELETE /bookings/{booking_id}
 resource "aws_lambda_function" "cancel_booking_lambda" {
-  function_name = "dals_cancel_booking"
-  handler       = "cancel_booking.lambda_handler"
-  runtime       = "python3.11"
-  filename      = "lambda_functions/bookings/cancel_booking.zip"
-  source_code_hash = filebase64sha256("lambda_functions/bookings/cancel_booking.zip")
-  timeout       = 30
-  memory_size   = 128
-  role          = aws_iam_role.auth_lambda_exec_role.arn
+  function_name    = "dals_cancel_booking"
+  handler          = "cancel_booking.lambda_handler"
+  runtime          = "python3.11"
+  filename         = data.archive_file.lambda_zip_cancel_booking.output_path
+  source_code_hash = data.archive_file.lambda_zip_cancel_booking.output_base64sha256
+  timeout          = 30
+  memory_size      = 128
+  role             = aws_iam_role.auth_lambda_exec_role.arn
 
   environment {
     variables = {
       BOOKINGS_TABLE_NAME = var.bookings_table_name
-      BIKES_TABLE_NAME    = var.bikes_table_name # Needed to update bike status
+      BIKES_TABLE_NAME    = var.bikes_table_name
     }
   }
 
@@ -474,26 +511,99 @@ resource "aws_lambda_function" "cancel_booking_lambda" {
   }
 }
 
-# Lambda for PUT /bookings/{booking_id}
 resource "aws_lambda_function" "update_booking_lambda" {
+  function_name    = "dals_update_booking"
+  handler          = "update_booking.lambda_handler"
+  runtime          = "python3.11"
+  filename         = data.archive_file.lambda_zip_update_booking.output_path
+  source_code_hash = data.archive_file.lambda_zip_update_booking.output_base64sha256
+  timeout          = 30
+  memory_size      = 128
+  role             = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      BOOKINGS_TABLE_NAME = var.bookings_table_name
+      BIKES_TABLE_NAME    = var.bikes_table_name
+    }
+  }
+
+  tags = {
+    Name = "dals_update_booking_lambda"
+  }
+}
+
+#Concern lambdas
+
+data "archive_file" "lambda_zip_raise_concern" {
+  type        = "zip"
+  source_file  = "${path.root}/lambda_functions/concern/raise_concern.py"
+  output_path = "${path.root}/lambda_functions/concern/raise_concern.zip"
+}
+
+resource "aws_lambda_function" "raise_concern_lambda" {
   function_name = "dals_update_booking"
-  handler       = "update_booking.lambda_handler"
+  handler       = "raise_concern.lambda_handler"
   runtime       = "python3.11"
-  filename      = "lambda_functions/bookings/update_booking.zip"
-  source_code_hash = filebase64sha256("lambda_functions/bookings/update_booking.zip")
+  filename      = data.archive_file.lambda_zip_raise_concern.source_file
+  source_code_hash = data.archive_file.lambda_zip_raise_concern.output_path
   timeout       = 30
   memory_size   = 128
   role          = aws_iam_role.auth_lambda_exec_role.arn
 
   environment {
     variables = {
-      BOOKINGS_TABLE_NAME = var.bookings_table_name
-      BIKES_TABLE_NAME    = var.bikes_table_name # Needed for availability checks
+      URER_POOL_ID = var.user_pool_id
+      FRANCHISE_USER_GROUP_NAME = var.franchise_user_group_name
     }
   }
 
   tags = {
-    Name = "dals_update_booking_lambda"
+    Name = "dals_raise_concern_lambda"
+  }
+}
+
+
+data "archive_file" "lambda_zip_get_all_concerns" {
+  type        = "zip"
+  source_file  = "${path.root}/lambda_functions/concern/get_all_concerns.py"
+  output_path = "${path.root}/lambda_functions/concern/get_all_concerns.zip"
+}
+
+resource "aws_lambda_function" "get_all_concerns_lambda" {
+  function_name = "dals_get_all_concerns"
+  handler       = "get_all_concerns.lambda_handler"
+  runtime       = "python3.11"
+  filename      = data.archive_file.lambda_zip_get_all_concerns.source_file
+  source_code_hash = data.archive_file.lambda_zip_get_all_concerns.output_path
+  timeout       = 30
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn
+
+  tags = {
+    Name = "dals_get_all_concerns"
+  }
+}
+
+
+data "archive_file" "lambda_zip_resolve_concern" {
+  type        = "zip"
+  source_file  = "${path.root}/lambda_functions/concern/resolve_concern.py"
+  output_path = "${path.root}/lambda_functions/concern/resolve_concern.zip"
+}
+
+resource "aws_lambda_function" "resolve_concern_lambda" {
+  function_name = "dals_resolve_concern"
+  handler       = "resolve_concern.lambda_handler"
+  runtime       = "python3.11"
+  filename      = data.archive_file.lambda_zip_resolve_concern.source_file
+  source_code_hash = data.archive_file.lambda_zip_resolve_concern.output_path
+  timeout       = 30
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn
+
+  tags = {
+    Name = "dals_resolve_concern_lambda"
   }
 }
 
