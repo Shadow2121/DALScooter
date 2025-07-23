@@ -352,6 +352,7 @@ resource "aws_lambda_function" "get_booking_bike_details_lambda" {
   environment {
     variables = {
       BOOKINGS_TABLE_NAME = var.bookings_table_name
+      BIKES_TABLE_NAME = var.bikes_table_name
     }
   }
 

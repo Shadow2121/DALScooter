@@ -17,6 +17,7 @@ def lambda_handler(event, context):
                 'body': 'You have successfully signed up.'
             })
         )
+        return event
     except Exception as e:
         print(f"Error occured during post authentication: {str(e)}")
         return event
