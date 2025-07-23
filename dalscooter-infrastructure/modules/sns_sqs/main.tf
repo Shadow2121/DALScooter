@@ -26,10 +26,17 @@ resource "aws_sqs_queue_policy" "dalscooter_notification_queue_policy" {
   })
 }
 
-#Trigger Lambda when there is a message in SQS.
-resource "aws_lambda_event_source_mapping" "sqs_trigger" {
-  event_source_arn = aws_sqs_queue.dalscooter_notification_queue.arn
-  function_name    = var.send_email_lambda_arn
-  batch_size       = 10
-  enabled          = true
+
+# booking aprovel QUEUE::
+resource "aws_sqs_queue" "booking_requests_queue" {
+  name                      = "DALScooterBookingRequestsQueue" # REMOVED .fifo suffix
+  delay_seconds             = 0
+  max_message_size          = 262144 # 256 KB
+  message_retention_seconds = 345600 # 4 days
+  receive_wait_time_seconds = 0
+  visibility_timeout_seconds = 300 # 5 minutes (should be longer than Lambda's timeout)
+
+  tags = {
+    Project = "DALScooter"
+  }
 }

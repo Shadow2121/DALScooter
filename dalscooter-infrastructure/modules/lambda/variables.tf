@@ -62,6 +62,17 @@ variable "feedback_table_name" {
   type        = string
 }
 
+# booking aprovel QUEUE::
+variable "booking_requests_queue_arn" {
+  description = "The ARN of the SQS queue for booking requests."
+  type        = string
+}
+
+variable "booking_requests_queue_url" {
+  description = "The URL of the SQS queue for booking requests."
+  type = string
+}
+
 variable "feedback_export_bucket_arn" {
   description = "ARN of the S3 bucket for feedback export."
   type        = string
@@ -70,4 +81,14 @@ variable "feedback_export_bucket_arn" {
 variable "feedback_export_bucket_name" {
   description = "Name of the S3 bucket for feedback export."
   type        = string
+}
+
+variable "notification_queue_arn" {
+  description = "The ARN of the SQS queue for notification."
+  type        = string
+}
+
+variable "notification_queue_url" {
+  description = "The URL of the SQS queue for notification."
+  type = string
 }

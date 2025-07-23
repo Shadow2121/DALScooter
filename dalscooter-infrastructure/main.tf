@@ -6,6 +6,9 @@ provider "aws" {
   region = var.region
 }
 
+data "aws_region" "current" {}
+data "aws_caller_identity" "current" {}
+
 # DynamoDB module for storing user data and application data (UPDATED)
 module "dynamodb" {
   source = "./modules/dynamodb"
@@ -36,6 +39,12 @@ module "lambda" {
   bookings_table_name  = module.dynamodb.bookings_table_name
   feedback_table_arn   = module.dynamodb.feedback_table_arn
   feedback_table_name  = module.dynamodb.feedback_table_name
+  
+  # Pass SQS queue ARN to Lambda module for permissions and triggers
+  booking_requests_queue_arn = module.sns_sqs.booking_requests_queue_arn
+  booking_requests_queue_url = module.sns_sqs.booking_requests_queue_url
+  notification_queue_arn = module.sns_sqs.sqs_queue_arn
+  notification_queue_url = module.sns_sqs.sqs_queue_url
   feedback_export_bucket_arn = module.s3.feedback_export_bucket_arn
   feedback_export_bucket_name = module.s3.feedback_export_bucket_name
 }

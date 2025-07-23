@@ -1,6 +1,9 @@
 # modules/lambda/main.tf
 # Configures Lambda functions and IAM roles for authentication, notifications, and application logic.
 
+data "aws_region" "current" {}
+data "aws_caller_identity" "current" {}
+
 # IAM role for all Lambda functions
 resource "aws_iam_role" "auth_lambda_exec_role" {
   name = "DALScooterAuthLambdaRole"
@@ -57,6 +60,23 @@ resource "aws_iam_role_policy" "auth_lambda_policy" {
           "logs:PutLogEvents"
         ]
         Resource = "*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "sqs:*"
+        ]
+        Resource = var.booking_requests_queue_arn
+      },
+      { # NEW: EventBridge permissions for process_booking_request lambda to create/delete rules
+        Effect = "Allow"
+        Action = [
+          "events:PutRule",
+          "events:PutTargets",
+          "events:RemoveTargets",
+          "events:DeleteRule"
+        ]
+        Resource = "arn:aws:events:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:rule/dals-booking-*" # Specific to our rule names
       },
       {
         Effect = "Allow"
@@ -180,6 +200,11 @@ resource "aws_lambda_function" "post_confirmation" {
   runtime          = "python3.11"
   filename      = data.archive_file.lambda_zip_post_confirmation.output_path
   source_code_hash = data.archive_file.lambda_zip_post_confirmation.output_base64sha256
+  environment {
+    variables = {
+      SQS_QUEUE_URL = var.notification_queue_url
+    }
+  }
 }
 
 resource "aws_lambda_permission" "post_confirmation_permission" {
@@ -203,6 +228,11 @@ resource "aws_lambda_function" "post_authentication" {
   runtime          = "python3.11"
   filename      = data.archive_file.lambda_zip_post_authentication.output_path
   source_code_hash = data.archive_file.lambda_zip_post_authentication.output_base64sha256
+  environment {
+    variables = {
+      SQS_QUEUE_URL = var.notification_queue_url
+    }
+  }
 }
 
 resource "aws_lambda_permission" "post_authentication_permission" {
@@ -322,6 +352,7 @@ resource "aws_lambda_function" "get_booking_bike_details_lambda" {
   environment {
     variables = {
       BOOKINGS_TABLE_NAME = var.bookings_table_name
+      BIKES_TABLE_NAME = var.bikes_table_name
     }
   }
 
@@ -384,6 +415,7 @@ resource "aws_lambda_function" "reserve_booking_lambda" {
     variables = {
       BOOKINGS_TABLE_NAME = var.bookings_table_name
       BIKES_TABLE_NAME    = var.bikes_table_name
+      BOOKING_REQUESTS_QUEUE_URL = var.booking_requests_queue_url 
     }
   }
 
@@ -538,22 +570,22 @@ resource "aws_lambda_function" "update_booking_lambda" {
 data "archive_file" "lambda_zip_raise_concern" {
   type        = "zip"
   source_file  = "${path.root}/lambda_functions/concern/raise_concern.py"
-  output_path = "${path.root}/lambda_functions/concern/raise_concern.zip"
+  output_path = "${path.root}/lambda_functions/build/concern/raise_concern.zip"
 }
 
 resource "aws_lambda_function" "raise_concern_lambda" {
-  function_name = "dals_update_booking"
+  function_name = "dals_raise_concern"
   handler       = "raise_concern.lambda_handler"
   runtime       = "python3.11"
-  filename      = data.archive_file.lambda_zip_raise_concern.source_file
-  source_code_hash = data.archive_file.lambda_zip_raise_concern.output_path
+  filename      = data.archive_file.lambda_zip_raise_concern.output_path
+  source_code_hash = data.archive_file.lambda_zip_raise_concern.output_base64sha256
   timeout       = 30
   memory_size   = 128
   role          = aws_iam_role.auth_lambda_exec_role.arn
 
   environment {
     variables = {
-      URER_POOL_ID = var.user_pool_id
+      USER_POOL_ID = var.user_pool_id
       FRANCHISE_USER_GROUP_NAME = var.franchise_user_group_name
     }
   }
@@ -567,15 +599,15 @@ resource "aws_lambda_function" "raise_concern_lambda" {
 data "archive_file" "lambda_zip_get_all_concerns" {
   type        = "zip"
   source_file  = "${path.root}/lambda_functions/concern/get_all_concerns.py"
-  output_path = "${path.root}/lambda_functions/concern/get_all_concerns.zip"
+  output_path = "${path.root}/lambda_functions/build/concern/get_all_concerns.zip"
 }
 
 resource "aws_lambda_function" "get_all_concerns_lambda" {
   function_name = "dals_get_all_concerns"
   handler       = "get_all_concerns.lambda_handler"
   runtime       = "python3.11"
-  filename      = data.archive_file.lambda_zip_get_all_concerns.source_file
-  source_code_hash = data.archive_file.lambda_zip_get_all_concerns.output_path
+  filename      = data.archive_file.lambda_zip_get_all_concerns.output_path
+  source_code_hash = data.archive_file.lambda_zip_get_all_concerns.output_base64sha256
   timeout       = 30
   memory_size   = 128
   role          = aws_iam_role.auth_lambda_exec_role.arn
@@ -589,15 +621,15 @@ resource "aws_lambda_function" "get_all_concerns_lambda" {
 data "archive_file" "lambda_zip_resolve_concern" {
   type        = "zip"
   source_file  = "${path.root}/lambda_functions/concern/resolve_concern.py"
-  output_path = "${path.root}/lambda_functions/concern/resolve_concern.zip"
+  output_path = "${path.root}/lambda_functions/build/concern/resolve_concern.zip"
 }
 
 resource "aws_lambda_function" "resolve_concern_lambda" {
   function_name = "dals_resolve_concern"
   handler       = "resolve_concern.lambda_handler"
   runtime       = "python3.11"
-  filename      = data.archive_file.lambda_zip_resolve_concern.source_file
-  source_code_hash = data.archive_file.lambda_zip_resolve_concern.output_path
+  filename      = data.archive_file.lambda_zip_resolve_concern.output_path
+  source_code_hash = data.archive_file.lambda_zip_resolve_concern.output_base64sha256
   timeout       = 30
   memory_size   = 128
   role          = aws_iam_role.auth_lambda_exec_role.arn
@@ -606,6 +638,142 @@ resource "aws_lambda_function" "resolve_concern_lambda" {
     Name = "dals_resolve_concern_lambda"
   }
 }
+
+data "archive_file" "lambda_zip_process_booking_request" {
+  type        = "zip"
+  source_file  = "${path.root}/lambda_functions/bookings/process_booking_request.py"
+  output_path = "${path.root}/lambda_functions/build/bookings/process_booking_request.zip"
+}
+
+# NEW: Lambda function for processing SQS booking requests
+resource "aws_lambda_function" "process_booking_request_lambda" {
+  function_name = "dals_process_booking_request"
+  handler       = "process_booking_request.lambda_handler"
+  runtime       = "python3.11"
+  filename      = data.archive_file.lambda_zip_process_booking_request.output_path
+  source_code_hash = data.archive_file.lambda_zip_process_booking_request.output_base64sha256
+  timeout       = 60 # Allow more time for processing multiple SQS messages
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn # Reusing the existing role
+
+  environment {
+    variables = {
+      BOOKINGS_TABLE_NAME = var.bookings_table_name
+      BIKES_TABLE_NAME    = var.bikes_table_name
+      SCHEDULED_STATUS_UPDATE_LAMBDA_ARN = aws_lambda_function.update_bike_status_on_schedule_lambda.arn
+    }
+  }
+
+  tags = {
+    Name = "dals_process_booking_request_lambda"
+  }
+}
+
+# SQS Event Source Mapping for process_booking_request_lambda
+resource "aws_lambda_event_source_mapping" "process_booking_request_sqs_trigger" {
+  event_source_arn = var.booking_requests_queue_arn
+  function_name    = aws_lambda_function.process_booking_request_lambda.arn
+  batch_size       = 1 # Process one message at a time for simpler debugging/logic
+  enabled          = true
+  # REMOVED: FIFO-specific attributes like batch_window and source_access_configuration
+}
+
+data "archive_file" "lambda_zip_update_bike_status_on_schedule" {
+  type        = "zip"
+  source_file  = "${path.root}/lambda_functions/bikes/update_bike_status_on_schedule.py"
+  output_path = "${path.root}/lambda_functions/build/bikes/update_bike_status_on_schedule.zip"
+}
+
+resource "aws_lambda_function" "update_bike_status_on_schedule_lambda" {
+  function_name = "dals_update_bike_status_on_schedule"
+  handler       = "update_bike_status_on_schedule.lambda_handler"
+  runtime       = "python3.11"
+  filename      = data.archive_file.lambda_zip_update_bike_status_on_schedule.output_path
+  source_code_hash = data.archive_file.lambda_zip_update_bike_status_on_schedule.output_base64sha256
+  timeout       = 60
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      BIKES_TABLE_NAME    = var.bikes_table_name
+      BOOKINGS_TABLE_NAME = var.bookings_table_name
+    }
+  }
+
+  tags = {
+    Name = "dals_update_bike_status_on_schedule_lambda"
+  }
+}
+
+# NEW: Permission for EventBridge to invoke update_bike_status_on_schedule_lambda
+resource "aws_lambda_permission" "allow_events_to_invoke_update_bike_status" {
+  statement_id  = "AllowExecutionFromEventBridge"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.update_bike_status_on_schedule_lambda.function_name
+  principal     = "events.amazonaws.com"
+  source_arn    = "arn:aws:events:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:rule/dals-booking-*"
+}
+
+data "archive_file" "lambda_zip_check_and_complete_bookings" {
+  type        = "zip"
+  source_file  = "${path.root}/lambda_functions/bookings/check_and_complete_bookings.py"
+  output_path = "${path.root}/lambda_functions/build/bookings/check_and_complete_bookings.zip"
+}
+
+# NEW: Lambda function for checking and completing expired bookings (recurring)
+resource "aws_lambda_function" "check_and_complete_bookings_lambda" {
+  function_name = "dals_check_and_complete_bookings"
+  handler       = "check_and_complete_bookings.lambda_handler"
+  runtime       = "python3.11"
+  filename      = data.archive_file.lambda_zip_check_and_complete_bookings.output_path
+  source_code_hash = data.archive_file.lambda_zip_check_and_complete_bookings.output_base64sha256
+  timeout       = 60
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      BOOKINGS_TABLE_NAME = var.bookings_table_name
+      BIKES_TABLE_NAME    = var.bikes_table_name
+    }
+  }
+
+  tags = {
+    Name = "dals_check_and_complete_bookings_lambda"
+  }
+}
+
+# NEW: EventBridge Rule for recurring check_and_complete_bookings
+resource "aws_cloudwatch_event_rule" "check_and_complete_bookings_rule" {
+  name                = "dals-check-and-complete-bookings-rule"
+  schedule_expression = "rate(15 minutes)" # User-defined schedule
+  state               = "ENABLED"
+
+  tags = {
+    Project = "DALScooter"
+  }
+}
+
+# NEW: EventBridge Target to invoke check_and_complete_bookings_lambda
+resource "aws_cloudwatch_event_target" "check_and_complete_bookings_target" {
+  rule      = aws_cloudwatch_event_rule.check_and_complete_bookings_rule.name
+  arn       = aws_lambda_function.check_and_complete_bookings_lambda.arn
+  target_id = "dals_check_and_complete_bookings_target"
+}
+
+# NEW: Permission for EventBridge to invoke check_and_complete_bookings_lambda
+resource "aws_lambda_permission" "allow_events_to_invoke_check_and_complete_bookings" {
+  statement_id  = "AllowExecutionFromEventBridgeRecurring"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.check_and_complete_bookings_lambda.function_name
+  principal     = "events.amazonaws.com"
+  source_arn    = aws_cloudwatch_event_rule.check_and_complete_bookings_rule.arn
+}
+
+
+# ... (existing bike franchise/admin lambdas) ...
+
 
 #SES Lambda Configuration
 
@@ -635,7 +803,8 @@ resource "aws_iam_role_policy" "ses_lambda_policy" {
         Effect = "Allow",
         Action = [
           "ses:SendEmail",
-          "ses:SendRawEmail"
+          "ses:SendRawEmail",
+          "sqs:*"
         ],
         Resource = "*"
       },
@@ -662,7 +831,7 @@ resource "aws_lambda_function" "send_email" {
   function_name = "notification-lambda"
   role          = aws_iam_role.ses_lambda_exec_role.arn
   runtime       = "python3.12"
-  handler       = "lambda_function.lambda_handler"
+  handler       = "send_email.lambda_handler"
   timeout       = 10
 
   filename      = data.archive_file.lambda_zip_send_email.output_path
