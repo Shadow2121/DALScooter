@@ -865,3 +865,30 @@ resource "aws_lambda_function" "export_feedback_to_s3_lambda" {
     Name = "dals_export_feedback_to_s3_lambda"
   }
 }
+
+data "archive_file" "lambda_zip_get_bike_feedback_lambda" {
+  type        = "zip"
+  source_file  = "${path.root}/lambda_functions/feedback/get_bike_feedback.py"
+  output_path = "${path.root}/lambda_functions/build/feedback/get_bike_feedback.zip"
+}
+
+resource "aws_lambda_function" "get_bike_feedback_lambda" {
+  function_name = "dals_get_bike_feedback"
+  handler       = "get_bike_feedback.lambda_handler"
+  runtime       = "python3.11"
+  filename      = data.archive_file.lambda_zip_get_bike_feedback_lambda.output_path
+  source_code_hash = data.archive_file.lambda_zip_get_bike_feedback_lambda.output_base64sha256
+  timeout       = 30
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      FEEDBACK_TABLE_NAME = var.feedback_table_name
+    }
+  }
+
+  tags = {
+    Name = "dals_get_bike_feedback_lambda"
+  }
+}

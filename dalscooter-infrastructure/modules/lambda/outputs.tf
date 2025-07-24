@@ -111,3 +111,8 @@ output "export_feedback_to_s3_lambda" {
   description = "The export_feedback_to_s3 Lambda function object."
   value       = aws_lambda_function.export_feedback_to_s3_lambda
 }
+
+output "get_bike_feedback_lambda" {
+  description = "The Lambda function object for getting bike feedback."
+  value       = aws_lambda_function.get_bike_feedback_lambda
+}

@@ -2,8 +2,10 @@ import json
 import boto3
 import os
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone # Import timezone
 from decimal import Decimal
+from botocore.exceptions import ClientError # Import ClientError for specific AWS errors
+import traceback # Import traceback for detailed error logging
 
 # Custom JSON encoder to handle Decimal types
 class DecimalEncoder(json.JSONEncoder):
@@ -21,15 +23,17 @@ def lambda_handler(event, context):
 
     dynamodb = boto3.resource('dynamodb')
     feedback_table_name = os.environ.get('FEEDBACK_TABLE_NAME', 'DALScooter_Feedback')
+    bikes_table_name = os.environ.get('BIKES_TABLE_NAME', 'DALScooter_Bikes') # Get bikes table name
 
-    if not feedback_table_name:
-        print("ERROR: Environment variable FEEDBACK_TABLE_NAME not set.")
+    if not feedback_table_name or not bikes_table_name:
+        print("ERROR: Environment variables FEEDBACK_TABLE_NAME or BIKES_TABLE_NAME not set.")
         return {
             'statusCode': 500,
-            'body': json.dumps({'message': 'Configuration error: Table name not set.'})
+            'body': json.dumps({'message': 'Configuration error: Table names not set.'})
         }
     
     feedback_table = dynamodb.Table(feedback_table_name)
+    bikes_table = dynamodb.Table(bikes_table_name) # Initialize bikes table
 
     try:
         body = json.loads(event.get('body', '{}'))
@@ -51,8 +55,26 @@ def lambda_handler(event, context):
                 'body': json.dumps({'message': 'Rating must be between 1 and 5.'})
             }
 
+        try:
+            bike_response = bikes_table.get_item(Key={'bikeId': bike_id})
+            bike = bike_response.get('Item')
+
+            if not bike:
+                print(f"ERROR: Bike with ID {bike_id} not found for feedback submission.")
+                return {
+                    'statusCode': 404,
+                    'body': json.dumps({'message': f'Bike with ID {bike_id} not found. Cannot submit feedback.'})
+                }
+        except ClientError as e:
+            print(f"ERROR: DynamoDB Client Error checking bike existence: {e.response['Error']['Code']} - {e.response['Error']['Message']}")
+            print(traceback.format_exc())
+            return {
+                'statusCode': 500,
+                'body': json.dumps({'message': f'Error checking bike existence: {e.response["Error"]["Message"]}'})
+            }
+
         feedback_id = str(uuid.uuid4())
-        timestamp = datetime.utcnow().isoformat(timespec='milliseconds') + 'Z'
+        timestamp = datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z') # Use timezone.utc
 
         item = {
             'feedbackId': feedback_id,
@@ -66,15 +88,15 @@ def lambda_handler(event, context):
 
         feedback_table.put_item(Item=item)
 
-        print(f"Feedback submitted: {feedback_id} by user {customer_id}")
+        print(f"Feedback submitted: {feedback_id} by user {customer_id} for bike {bike_id}")
 
         return {
-            'statusCode': 201,
+            'statusCode': 201, # 201 Created
             'headers': {'Content-Type': 'application/json'},
             'body': json.dumps({
                 'message': 'Feedback submitted successfully.',
                 'feedbackId': feedback_id
-            })
+            }, cls=DecimalEncoder) # Use DecimalEncoder for proper JSON serialization
         }
 
     except json.JSONDecodeError:
@@ -83,13 +105,15 @@ def lambda_handler(event, context):
             'body': json.dumps({'message': 'Invalid JSON in request body'})
         }
     except KeyError as e:
-        print(f"KeyError: {e}")
+        print(f"ERROR: Missing expected key in event or context: {e}")
+        print(traceback.format_exc()) # Print full traceback
         return {
             'statusCode': 400,
             'body': json.dumps({'message': f'Missing data in request or context: {str(e)}'})
         }
     except Exception as e:
-        print(f"ERROR: Unhandled exception in submit_feedback: {e}", exc_info=True)
+        print(f"CRITICAL ERROR: Unhandled exception in submit_feedback: {e}")
+        print(traceback.format_exc()) # Print full traceback
         return {
             'statusCode': 500,
             'body': json.dumps({'message': f'An unexpected error occurred: {str(e)}'})
