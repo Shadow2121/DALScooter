@@ -248,6 +248,12 @@ resource "aws_api_gateway_resource" "feedback_resource" {
   path_part   = "feedback"
 }
 
+resource "aws_api_gateway_resource" "feedback_bike_id_resource" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  parent_id   = aws_api_gateway_resource.feedback_resource.id # Parent is /feedback
+  path_part   = "{bike_id}"
+}
+
 # NEW: Booking History Resource: /bookings/history
 resource "aws_api_gateway_resource" "bookings_history_resource" {
   rest_api_id = aws_api_gateway_rest_api.dals_api.id
@@ -349,6 +355,36 @@ resource "aws_lambda_permission" "submit_feedback_api_gateway_permission" {
   function_name = var.submit_feedback_lambda.function_name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/*"
+}
+
+resource "aws_api_gateway_method" "get_bike_feedback_get_method" {
+  rest_api_id   = aws_api_gateway_rest_api.dals_api.id
+  resource_id   = aws_api_gateway_resource.feedback_bike_id_resource.id
+  http_method   = "GET"
+  authorization = "NONE" # Publicly accessible as per requirements
+  request_parameters = {
+    "method.request.path.bike_id" = true
+  }
+}
+
+resource "aws_api_gateway_integration" "get_bike_feedback_integration" {
+  rest_api_id             = aws_api_gateway_rest_api.dals_api.id
+  resource_id             = aws_api_gateway_resource.feedback_bike_id_resource.id
+  http_method             = aws_api_gateway_method.get_bike_feedback_get_method.http_method
+  integration_http_method = "POST"
+  type                    = "AWS_PROXY"
+  uri                     = var.get_bike_feedback_lambda.invoke_arn # Reference the new Lambda
+  request_parameters = {
+    "integration.request.path.bike_id" = "method.request.path.bike_id"
+  }
+}
+
+resource "aws_lambda_permission" "allow_api_gateway_to_invoke_get_bike_feedback" {
+  statement_id  = "AllowExecutionFromAPIGatewayGetBikeFeedback"
+  action        = "lambda:InvokeFunction"
+  function_name = var.get_bike_feedback_lambda.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/GET/feedback/*"
 }
 
 # Method: GET /bookings/history (get_booking_history)
@@ -480,14 +516,14 @@ resource "aws_api_gateway_deployment" "dals_api_deployment" {
     aws_api_gateway_integration.get_bike_availability_integration,
     aws_api_gateway_integration.get_booking_bike_details_integration,
     aws_api_gateway_integration.get_admin_stats_integration,
-    # NEW INTEGRATIONS
     aws_api_gateway_integration.reserve_booking_integration,
     aws_api_gateway_integration.get_access_code_integration,
     aws_api_gateway_integration.submit_feedback_integration,
     aws_api_gateway_integration.get_booking_history_integration,
     aws_api_gateway_integration.cancel_booking_integration,
     aws_api_gateway_integration.update_booking_integration,
-    aws_api_gateway_integration.export_feedback_to_s3_integration, # ADDED THIS LINE
+    aws_api_gateway_integration.export_feedback_to_s3_integration,
+    aws_api_gateway_integration.get_bike_feedback_integration, # NEW
   ]
 
   rest_api_id = aws_api_gateway_rest_api.dals_api.id
@@ -504,7 +540,6 @@ resource "aws_api_gateway_deployment" "dals_api_deployment" {
       aws_api_gateway_integration.get_booking_bike_details_integration,
       aws_api_gateway_method.get_admin_stats_get_method,
       aws_api_gateway_integration.get_admin_stats_integration,
-      # NEW METHODS AND INTEGRATIONS
       aws_api_gateway_method.reserve_booking_post_method,
       aws_api_gateway_integration.reserve_booking_integration,
       aws_api_gateway_method.get_access_code_get_method,
@@ -517,8 +552,10 @@ resource "aws_api_gateway_deployment" "dals_api_deployment" {
       aws_api_gateway_integration.cancel_booking_integration,
       aws_api_gateway_method.update_booking_put_method,
       aws_api_gateway_integration.update_booking_integration,
-      aws_api_gateway_method.export_feedback_to_s3_post_method, # ADDED THIS LINE
-      aws_api_gateway_integration.export_feedback_to_s3_integration, # ADDED THIS LINE
+      aws_api_gateway_method.export_feedback_to_s3_post_method,
+      aws_api_gateway_integration.export_feedback_to_s3_integration, 
+      aws_api_gateway_method.get_bike_feedback_get_method,
+      aws_api_gateway_integration.get_bike_feedback_integration,
     ]))
   }
 

@@ -93,11 +93,26 @@ resource "aws_dynamodb_table" "bookings_table" {
 resource "aws_dynamodb_table" "feedback_table" {
   name           = "DALScooterFeedback"
   billing_mode   = "PAY_PER_REQUEST"
-  hash_key       = "feedbackId"
+  hash_key       = "feedbackId" # Primary key
 
   attribute {
     name = "feedbackId"
     type = "S"
+  }
+  attribute {
+    name = "bikeId" # Attribute for GSI
+    type = "S"
+  }
+  attribute {
+    name = "timestamp" # Attribute for GSI (optional, but good for sorting feedback)
+    type = "S"
+  }
+
+  global_secondary_index {
+    name            = "BikeIdIndex" # NEW GSI
+    hash_key        = "bikeId"
+    range_key       = "timestamp" # Optional: allows sorting feedback by time for a given bike
+    projection_type = "ALL"       # Project all attributes into the index
   }
 
   tags = {

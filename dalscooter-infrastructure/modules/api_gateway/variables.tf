@@ -66,3 +66,8 @@ variable "export_feedback_to_s3_lambda" {
   description = "The Lambda function object for export_feedback_to_s3."
   type        = any
 }
+
+variable "get_bike_feedback_lambda" {
+  description = "The Lambda function object for get_bike_feedback_lambda."
+  type        = any
+}
