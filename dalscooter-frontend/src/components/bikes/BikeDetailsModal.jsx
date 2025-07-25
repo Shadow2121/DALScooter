@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
-import styles from '../../styles/css/BikeDetailsModal.module.css'; // Import CSS Module
+// Removed import styles from '../../styles/css/BikeDetailsModal.module.css'; // This line should be removed
 
 const BikeDetailsModal = ({ bike, onClose }) => {
   const { isAuthenticated } = useAuth();
@@ -70,76 +70,77 @@ const BikeDetailsModal = ({ bike, onClose }) => {
   if (!bike) return null;
 
   return (
-    <div className={styles.modalOverlay}>
-      <div className={styles.modalContent}>
+    <div className="fixed inset-0 bg-gray-600 bg-opacity-75 flex justify-center items-center z-50 p-4">
+      <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 relative">
         <button
           onClick={onClose}
-          className={styles.closeButton}
+          className="absolute top-3 right-3 text-gray-500 hover:text-gray-700 text-3xl font-bold rounded-full w-10 h-10 flex items-center justify-center"
         >
           &times;
         </button>
 
-        <h2 className={styles.modalTitle}>
+        <h2 className="text-3xl font-bold text-gray-900 mb-4 border-b pb-2">
           {bike.model} Details
         </h2>
 
-        <div className={styles.bikeDetailsGrid}>
-          <p className={styles.detailItem}><strong className={styles.detailLabel}>Bike ID:</strong> {bike.bikeId}</p>
-          <p className={styles.detailItem}><strong className={styles.detailLabel}>Location:</strong> {bike.location}</p>
-          <p className={styles.detailItem}><strong className={styles.detailLabel}>Status:</strong> <span className={`${styles.detailItem} ${bike.status === 'available' ? styles.available : styles.unavailable}`}>{bike.status}</span></p>
-          <p className={styles.detailItem}><strong className={styles.detailLabel}>Rate per Hour:</strong> ${bike.ratePerHour ? bike.ratePerHour : 'N/A'}</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+          <p className="text-gray-700"><strong className="text-gray-900">Bike ID:</strong> {bike.bikeId}</p>
+          <p className="text-gray-700"><strong className="text-gray-900">Location:</strong> {bike.location}</p>
+          <p className="text-gray-700"><strong className="text-gray-900">Status:</strong> <span className={`font-semibold ${bike.status === 'available' ? 'text-green-600' : 'text-red-600'}`}>{bike.status.replace(/_/g, ' ').replace(/^./, str => str.toUpperCase())}</span></p>
+          <p className="text-gray-700"><strong className="text-gray-900">Rate per Hour:</strong> ${bike.ratePerHour ? parseFloat(bike.ratePerHour).toFixed(2) : 'N/A'}</p>
         </div>
 
         {bike.description && (
-          <div className={styles.descriptionSection}>
-            <h3 className={styles.sectionHeading}>Description</h3>
-            <p className={styles.detailItem}>{bike.description}</p>
+          <div className="mb-6">
+            <h3 className="text-xl font-semibold text-gray-800 mb-2">Description</h3>
+            <p className="text-gray-700">{bike.description}</p>
           </div>
         )}
 
         {bike.details && Object.keys(bike.details).length > 0 && (
-          <div className={styles.descriptionSection}>
-            <h3 className={styles.sectionHeading}>Specifications</h3>
-            <ul className={styles.specsList}>
+          <div className="mb-6">
+            <h3 className="text-xl font-semibold text-gray-800 mb-2">Specifications</h3>
+            <ul className="list-disc list-inside text-gray-700">
               {Object.entries(bike.details).map(([key, value]) => (
-                <li key={key} className={styles.detailItem}><strong>{key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}:</strong> {value}</li>
+                <li key={key}><strong>{key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}:</strong> {value}</li>
               ))}
             </ul>
           </div>
         )}
 
-        <div className={styles.feedbackSection}>
-          <h3 className={styles.sectionHeading}>Customer Feedback</h3>
+        <div className="mt-6 border-t pt-6">
+          <h3 className="text-2xl font-bold text-gray-900 mb-4">Customer Feedback</h3>
           {loadingFeedback ? (
-            <p className={styles.loadingMessage}>Loading feedback...</p>
+            <p className="text-gray-600">Loading feedback...</p>
           ) : feedbackError ? (
-            <p className={styles.errorMessage}>{feedbackError}</p>
+            <p className="text-red-500">{feedbackError}</p>
           ) : feedback.length === 0 ? (
-            <p className={styles.noBikesMessage}>No feedback yet for this bike.</p>
+            <p className="text-gray-600">No feedback yet for this bike.</p>
           ) : (
-            <div className={styles.feedbackList}>
+            <div className="space-y-4">
               {feedback.map((item) => (
-                <div key={item.feedbackId} className={styles.feedbackItem}>
-                  <div className={styles.feedbackHeader}>
-                    <p className={styles.feedbackRating}>Rating: {item.rating} / 5</p>
-                    <p className={styles.feedbackDate}>{new Date(item.timestamp).toLocaleDateString()}</p>
+                <div key={item.feedbackId} className="bg-gray-50 p-4 rounded-lg shadow-sm border border-gray-200">
+                  <div className="flex justify-between items-center mb-2">
+                    <p className="font-semibold text-gray-800">Rating: {item.rating} / 5</p>
+                    <p className="text-sm text-gray-500">{new Date(item.timestamp).toLocaleDateString()}</p>
                   </div>
-                  <p className={styles.feedbackComment}>"{item.comment}"</p>
-                  <p className={styles.feedbackUser}>By User: {item.userId ? item.userId.substring(0, 8) + '...' : 'Anonymous'}</p>
+                  <p className="text-gray-700 italic">"{item.comment}"</p>
+                  <p className="text-sm text-gray-600 mt-2">By User: {item.userId ? item.userId.substring(0, 8) + '...' : 'Anonymous'}</p>
                 </div>
               ))}
             </div>
           )}
         </div>
 
+        {/* Feedback Submission Form (only for authenticated users) */}
         {isAuthenticated && (
-          <div className={styles.feedbackFormSection}>
-            <h3 className={styles.sectionHeading}>Submit Your Feedback</h3>
-            {submitFeedbackError && <p className={styles.errorMessage}>{submitFeedbackError}</p>}
-            {submitFeedbackSuccess && <p className={styles.successMessage}>{submitFeedbackSuccess}</p>}
-            <form onSubmit={handleSubmitFeedback}>
-              <div className={styles.formGroup}>
-                <label htmlFor="rating" className={styles.formLabel}>Rating (1-5)</label>
+          <div className="mt-8 border-t pt-6">
+            <h3 className="text-2xl font-bold text-gray-900 mb-4">Submit Your Feedback</h3>
+            {submitFeedbackError && <p className="text-red-500 mb-4">{submitFeedbackError}</p>}
+            {submitFeedbackSuccess && <p className="text-green-500 mb-4">{submitFeedbackSuccess}</p>}
+            <form onSubmit={handleSubmitFeedback} className="space-y-4">
+              <div>
+                <label htmlFor="rating" className="block text-sm font-medium text-gray-700">Rating (1-5)</label>
                 <input
                   type="number"
                   id="rating"
@@ -147,25 +148,25 @@ const BikeDetailsModal = ({ bike, onClose }) => {
                   max="5"
                   value={newRating}
                   onChange={(e) => setNewRating(parseInt(e.target.value))}
-                  className={styles.formInput}
+                  className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500"
                   required
                 />
               </div>
-              <div className={styles.formGroup}>
-                <label htmlFor="comment" className={styles.formLabel}>Comment</label>
+              <div>
+                <label htmlFor="comment" className="block text-sm font-medium text-gray-700">Comment</label>
                 <textarea
                   id="comment"
                   rows="4"
                   value={newComment}
                   onChange={(e) => setNewComment(e.target.value)}
-                  className={styles.formTextarea}
+                  className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500"
                   placeholder="Share your experience..."
                   required
                 ></textarea>
               </div>
               <button
                 type="submit"
-                className={styles.submitButton}
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-md shadow-md transition-colors disabled:opacity-50"
                 disabled={submittingFeedback}
               >
                 {submittingFeedback ? 'Submitting...' : 'Submit Feedback'}

@@ -4,17 +4,13 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { Amplify } from 'aws-amplify';
 // import aws_exports from './aws-exports';
 
+// Import your existing AuthHandler and Dashboard
+import AuthHandler from './components/auth/AuthHandler';
+
 // --- Page Components ---
-// Public Pages
 import HomePage from './pages/HomePage';
-
-// Auth Pages (Wrappers for your existing AuthHandler)
 import AuthPage from './pages/AuthPage'; 
-
-// Customer Pages
 import MyBookingsPage from './pages/MyBookingsPage';
-
-// Admin Pages
 import BikeManagementPage from './pages/BikeManagementPage';
 import AddBikePage from './pages/AddBikePage';
 import EditBikePage from './pages/EditBikePage';
@@ -23,6 +19,8 @@ import AllBookingsPage from './pages/AllBookingsPage';
 // Global Navigation
 import Navbar from './components/layout/Navbar'; 
 
+// IMPORTANT: Keep this import if src/styles/App.css contains custom styles you want to apply.
+// If App.css is empty or only contained @tailwind directives, you can safely remove this line.
 import './styles/App.css'; 
 
 // Configure Amplify (only once per application lifecycle)
@@ -33,7 +31,7 @@ const ProtectedRoute = ({ children, adminOnly = false, customerOnly = false }) =
   const { isAuthenticated, isAdmin, isCustomer, isLoading } = useAuth();
 
   if (isLoading) {
-    return <div className="flex justify-center items-center h-screen text-xl">Loading authentication...</div>;
+    return <div className="flex justify-center items-center min-h-screen text-xl text-gray-700">Loading authentication...</div>;
   }
 
   if (!isAuthenticated) {
@@ -41,11 +39,11 @@ const ProtectedRoute = ({ children, adminOnly = false, customerOnly = false }) =
   }
 
   if (adminOnly && !isAdmin) {
-    return <Navigate to="/dashboard" replace />; // Redirect to dashboard if not admin
+    return <Navigate to="/dashboard" replace />;
   }
 
   if (customerOnly && !isCustomer) {
-    return <Navigate to="/dashboard" replace />; // Redirect to dashboard if not customer
+    return <Navigate to="/dashboard" replace />;
   }
 
   return children;
@@ -55,7 +53,8 @@ const ProtectedRoute = ({ children, adminOnly = false, customerOnly = false }) =
 function App() {
   return (
     <AuthProvider>
-      <div className="min-h-screen bg-gray-100 font-inter flex flex-col">
+      {/* Applied Tailwind classes for global layout */}
+      <div className="min-h-screen flex flex-col font-inter bg-gray-100">
         <Navbar />
         <main className="flex-grow container mx-auto p-4">
           <Routes>
@@ -74,7 +73,7 @@ function App() {
               path="/dashboard" 
               element={
                 <ProtectedRoute>
-                  <AuthPage initialView="dashboard" /> {/* AuthHandler will render Dashboard component */}
+                  <AuthPage initialView="dashboard" />
                 </ProtectedRoute>
               } 
             />
@@ -88,7 +87,6 @@ function App() {
                 </ProtectedRoute>
               } 
             />
-            {/* Add more customer routes as needed */}
 
             {/* Admin Protected Routes */}
             <Route 

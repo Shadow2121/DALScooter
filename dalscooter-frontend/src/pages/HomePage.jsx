@@ -1,44 +1,38 @@
-import React, { useState, useEffect, useCallback } from 'react'; // Import useCallback
+import React, { useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
 import BikeDetailsModal from '../components/bikes/BikeDetailsModal';
-import { useAuth } from '../context/AuthContext';
-import styles from '../styles/css/HomePage.module.css';
+import { useAuth } from '../context/AuthContext'; // Ensure this path is correct
+// Removed import styles from '../styles/css/HomePage.module.css'; // This line should be removed
 
 const HomePage = () => {
   const { isAuthenticated, isAdmin, isCustomer, isLoading: authLoading, user } = useAuth();
-  const [bikes, setBikes] = useState([]); // All bikes fetched (before frontend filtering)
+  const [bikes, setBikes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedBike, setSelectedBike] = useState(null);
 
-  // State for filter values
   const [locationFilter, setLocationFilter] = useState('');
   const [modelFilter, setModelFilter] = useState('');
-
-  // States to populate dropdowns (these should come from the full set of bikes)
   const [allUniqueLocations, setAllUniqueLocations] = useState([]);
   const [allUniqueModels, setAllUniqueModels] = useState([]);
 
-  // Function to fetch bikes, memoized with useCallback
   const fetchBikes = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      // Fetch all bikes first, without location filter, to get all unique locations and models
       const allBikesResponse = await api.get('/bikes/availability');
       const allFetchedBikes = allBikesResponse.data.bikes;
+      
+      setBikes(allFetchedBikes);
 
-      setBikes(allFetchedBikes); // Store all bikes
-
-      // Extract unique locations and models from the full set of bikes
       const locations = new Set();
       const models = new Set();
       allFetchedBikes.forEach(bike => {
         locations.add(bike.location);
         models.add(bike.model);
       });
-      setAllUniqueLocations(Array.from(locations).sort()); // Sort for consistent display
-      setAllUniqueModels(Array.from(models).sort()); // Sort for consistent display
+      setAllUniqueLocations(Array.from(locations).sort());
+      setAllUniqueModels(Array.from(models).sort());
 
     } catch (err) {
       console.error("Error fetching bikes:", err);
@@ -46,12 +40,11 @@ const HomePage = () => {
     } finally {
       setLoading(false);
     }
-  }, []); // Empty dependency array means this function is created once
+  }, []);
 
-  // Effect to fetch bikes when component mounts
   useEffect(() => {
     fetchBikes();
-  }, [fetchBikes]); // Depend on the memoized fetchBikes function
+  }, [fetchBikes]);
 
   const handleBikeClick = (bike) => {
     setSelectedBike(bike);
@@ -59,12 +52,9 @@ const HomePage = () => {
 
   const handleCloseModal = () => {
     setSelectedBike(null);
-    // Re-fetch all bikes after closing modal, in case a booking/feedback changed status
-    // This will update the main 'bikes' state and thus the filtered list
     fetchBikes(); 
   };
 
-  // Frontend filtering based on selected location and model
   const filteredBikes = bikes.filter(bike => {
     const matchesLocation = locationFilter === '' || bike.location === locationFilter;
     const matchesModel = modelFilter === '' || bike.model === modelFilter;
@@ -73,50 +63,50 @@ const HomePage = () => {
 
   if (authLoading) {
     return (
-      <div className={styles.loadingMessage}>
+      <div className="flex justify-center items-center min-h-screen text-lg text-gray-700">
         <p>Loading application...</p>
       </div>
     );
   }
 
   return (
-    <div className={styles.homePageContainer}>
-      <h1 className={styles.pageTitle}>Welcome to DALScooter!</h1>
+    <div className="p-6">
+      <h1 className="text-3xl font-bold text-gray-800 mb-6 text-center">Welcome to DALScooter!</h1>
       {isAuthenticated ? (
-        <p className={styles.welcomeMessage}>Hello, {user?.username || 'Authenticated User'}! You are a {isAdmin ? 'Franchise Operator' : 'Customer'}.</p>
+        <p className="text-lg text-gray-700 mb-4 text-center">Hello, {user?.username || 'Authenticated User'}! You are a {isAdmin ? 'Franchise Operator' : 'Customer'}.</p>
       ) : (
-        <p className={styles.welcomeMessage}>Browse our available bikes below, or sign in/register to book a scooter.</p>
+        <p className="text-lg text-gray-600 mb-4 text-center">Browse our available bikes below, or sign in/register to book a scooter.</p>
       )}
-
-      <div className={styles.bikesSection}>
-        <h2 className={styles.sectionTitle}>Available Bikes</h2>
+      
+      <div className="bg-white p-6 rounded-lg shadow-md mb-6">
+        <h2 className="text-2xl font-semibold text-gray-800 mb-4 border-b pb-2">Available Bikes</h2>
 
         {/* Filter Controls */}
-        <div className={styles.filterControls}>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           <div>
-            <label htmlFor="locationFilter" className={styles.filterLabel}>Filter by Location:</label>
+            <label htmlFor="locationFilter" className="block text-sm font-medium text-gray-700 mb-1">Filter by Location:</label>
             <select
               id="locationFilter"
               value={locationFilter}
               onChange={(e) => setLocationFilter(e.target.value)}
-              className={styles.filterSelect}
+              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500"
             >
               <option value="">All Locations</option>
-              {allUniqueLocations.map(loc => ( // Use allUniqueLocations here
+              {allUniqueLocations.map(loc => (
                 <option key={loc} value={loc}>{loc}</option>
               ))}
             </select>
           </div>
           <div>
-            <label htmlFor="modelFilter" className={styles.filterLabel}>Filter by Model Type:</label>
+            <label htmlFor="modelFilter" className="block text-sm font-medium text-gray-700 mb-1">Filter by Model Type:</label>
             <select
               id="modelFilter"
               value={modelFilter}
               onChange={(e) => setModelFilter(e.target.value)}
-              className={styles.filterSelect}
+              className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500"
             >
               <option value="">All Models</option>
-              {allUniqueModels.map(model => ( // Use allUniqueModels here
+              {allUniqueModels.map(model => (
                 <option key={model} value={model}>{model}</option>
               ))}
             </select>
@@ -124,24 +114,25 @@ const HomePage = () => {
         </div>
 
         {loading ? (
-          <p className={styles.loadingMessage}>Loading bikes...</p>
+          <p className="text-gray-600 text-center text-lg p-4">Loading bikes...</p>
         ) : error ? (
-          <p className={styles.errorMessage}>{error}</p>
+          <p className="text-red-500 text-center text-lg p-4">{error}</p>
         ) : filteredBikes.length === 0 ? (
-          <p className={styles.noBikesMessage}>No bikes found matching your criteria.</p>
+          <p className="text-gray-600 text-center text-lg p-4">No bikes found matching your criteria.</p>
         ) : (
-          <div className={styles.bikeGrid}>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredBikes.map((bike) => (
               <div 
                 key={bike.bikeId} 
-                className={styles.bikeCard}
+                className="bg-gray-50 p-4 rounded-lg shadow-md border border-gray-200 cursor-pointer hover:shadow-lg transition-shadow duration-200"
                 onClick={() => handleBikeClick(bike)}
               >
-                <h3 className={styles.bikeTitle}>{bike.model}</h3>
-                <p className={styles.bikeDetail}><strong>Location:</strong> {bike.location}</p>
-                <p className={styles.bikeDetail}><strong>Rate:</strong> ${bike.ratePerHour ? parseFloat(bike.ratePerHour).toFixed(2) : 'N/A'} / hour</p>
-                <p className={styles.bikeDescription}>{bike.description || 'No description available.'}</p>
-                <p className={`${styles.availabilityStatus} ${bike.status === 'available' ? styles.available : styles.unavailable}`}>
+                <h3 className="text-xl font-semibold text-blue-700 mb-2">{bike.model}</h3>
+                <p className="text-gray-700 text-sm"><strong>Location:</strong> {bike.location}</p>
+                <p className="text-gray-700 text-sm"><strong>Rate:</strong> ${bike.ratePerHour ? parseFloat(bike.ratePerHour).toFixed(2) : 'N/A'} / hour</p>
+                <p className="text-gray-600 text-sm mt-2 line-clamp-2">{bike.description || 'No description available.'}</p>
+                {/* Corrected line: Removed the JSX comment that was causing the error */}
+                <p className={`mt-2 font-bold ${bike.status === 'available' ? 'text-green-600' : 'text-red-600'}`}>
                   {bike.status === 'available' ? 'Available for Booking' : `Status: ${bike.status.replace(/_/g, ' ').replace(/^./, str => str.toUpperCase())}`}
                 </p>
               </div>
