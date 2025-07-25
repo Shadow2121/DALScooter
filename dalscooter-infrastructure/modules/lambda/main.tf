@@ -919,3 +919,31 @@ resource "aws_lambda_function" "get_all_bookings_lambda" {
     Name = "dals_get_all_bookings_lambda"
   }
 }
+
+data "archive_file" "lambda_zip_get_all_bikes_lambda" {
+  type        = "zip"
+  source_file  = "${path.root}/lambda_functions/bikes/get_all_bikes.py"
+  output_path = "${path.root}/lambda_functions/build/bikes/get_all_bikes.zip"
+}
+
+# Get All Bikes Lambda
+resource "aws_lambda_function" "get_all_bikes_lambda" {
+  function_name    = "DALScooterGetAllBikes"
+  handler          = "get_all_bikes.lambda_handler"
+  runtime          = "python3.11" # Or your preferred Python runtime
+  filename      = data.archive_file.lambda_zip_get_all_bikes_lambda.output_path
+  source_code_hash = data.archive_file.lambda_zip_get_all_bikes_lambda.output_base64sha256
+  timeout          = 30
+  memory_size      = 128
+  role             = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      BIKES_TABLE_NAME = var.bikes_table_name
+    }
+  }
+
+  tags = {
+    Project = "DALScooter"
+  }
+}

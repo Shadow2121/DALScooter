@@ -126,6 +126,13 @@ resource "aws_api_gateway_resource" "access_code_resource" {
   path_part   = "access-code"
 }
 
+# All Bikes Resource: /bikes/all
+resource "aws_api_gateway_resource" "bikes_all_resource" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  parent_id   = aws_api_gateway_resource.bikes_resource.id # Parent is /bikes
+  path_part   = "all"
+}
+
 
 # -----------------------------------------------------------------------------
 # CORS OPTIONS METHODS AND INTEGRATIONS
@@ -691,6 +698,45 @@ resource "aws_api_gateway_integration_response" "options_integration_response_ac
   depends_on = [aws_api_gateway_integration.options_integration_access_code]
 }
 
+# CORS for /bikes/all
+resource "aws_api_gateway_method" "options_method_bikes_all" {
+  rest_api_id   = aws_api_gateway_rest_api.dals_api.id
+  resource_id   = aws_api_gateway_resource.bikes_all_resource.id
+  http_method   = "OPTIONS"
+  authorization = "NONE"
+}
+resource "aws_api_gateway_integration" "options_integration_bikes_all" {
+  rest_api_id             = aws_api_gateway_rest_api.dals_api.id
+  resource_id             = aws_api_gateway_resource.bikes_all_resource.id
+  http_method             = aws_api_gateway_method.options_method_bikes_all.http_method
+  type                    = "MOCK"
+  request_templates = { "application/json" = "{ \"statusCode\": 200 }" }
+  passthrough_behavior = "WHEN_NO_MATCH"
+}
+resource "aws_api_gateway_method_response" "options_response_bikes_all" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  resource_id = aws_api_gateway_resource.bikes_all_resource.id
+  http_method = aws_api_gateway_method.options_method_bikes_all.http_method
+  status_code = "200"
+  response_models = { "application/json" = "Empty" }
+  response_parameters = {
+    "method.response.header.Access-Control-Allow-Headers" = true
+    "method.response.header.Access-Control-Allow-Methods" = true
+    "method.response.header.Access-Control-Allow-Origin"  = true
+  }
+}
+resource "aws_api_gateway_integration_response" "options_integration_response_bikes_all" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  resource_id = aws_api_gateway_resource.bikes_all_resource.id
+  http_method = aws_api_gateway_method.options_method_bikes_all.http_method
+  status_code = aws_api_gateway_method_response.options_response_bikes_all.status_code
+  response_parameters = {
+    "method.response.header.Access-Control-Allow-Headers" = "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token,X-Amz-User-Agent'"
+    "method.response.header.Access-Control-Allow-Methods" = "'OPTIONS,POST,GET,PUT,DELETE'"
+    "method.response.header.Access-Control-Allow-Origin"  = "'*'"
+  }
+  depends_on = [aws_api_gateway_integration.options_integration_bikes_all]
+}
 
 # -----------------------------------------------------------------------------
 # EXISTING METHODS AND INTEGRATIONS (MODIFIED FOR CORS COMPATIBILITY)
@@ -1150,6 +1196,34 @@ resource "aws_lambda_permission" "allow_api_gateway_to_invoke_get_all_bookings" 
   source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/GET/bookings/all"
 }
 
+# Method: GET /bikes/all (get_all_bikes)
+resource "aws_api_gateway_method" "get_all_bikes_get_method" {
+  rest_api_id   = aws_api_gateway_rest_api.dals_api.id
+  resource_id   = aws_api_gateway_resource.bikes_all_resource.id
+  http_method   = "GET"
+  authorization = "COGNITO_USER_POOLS" # Admins need to be authenticated
+  authorizer_id = aws_api_gateway_authorizer.cognito_authorizer.id
+  api_key_required = false
+  request_models = {}
+}
+
+resource "aws_api_gateway_integration" "get_all_bikes_integration" {
+  rest_api_id             = aws_api_gateway_rest_api.dals_api.id
+  resource_id             = aws_api_gateway_resource.bikes_all_resource.id
+  http_method             = aws_api_gateway_method.get_all_bikes_get_method.http_method
+  integration_http_method = "POST" # Lambda proxy integration uses POST to Lambda
+  type                    = "AWS_PROXY"
+  uri                     = var.get_all_bikes_lambda.invoke_arn # Link to the new Lambda
+}
+
+resource "aws_lambda_permission" "get_all_bikes_api_gateway_permission" {
+  statement_id  = "AllowAPIGatewayInvokeGetAllBikes"
+  action        = "lambda:InvokeFunction"
+  function_name = var.get_all_bikes_lambda.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/GET/bikes/all"
+}
+
 # API Gateway Deployment (UPDATED depends_on and triggers)
 resource "aws_api_gateway_deployment" "dals_api_deployment" {
   depends_on = [
@@ -1167,6 +1241,7 @@ resource "aws_api_gateway_deployment" "dals_api_deployment" {
     aws_api_gateway_integration.export_feedback_to_s3_integration,
     aws_api_gateway_integration.get_bike_feedback_integration,
     aws_api_gateway_integration.get_all_bookings_integration,
+    aws_api_gateway_integration.get_all_bikes_integration,
 
     # CORS integrations added below
     aws_api_gateway_integration.options_integration_bikes,
@@ -1183,6 +1258,7 @@ resource "aws_api_gateway_deployment" "dals_api_deployment" {
     aws_api_gateway_integration.options_integration_bookings_history,
     aws_api_gateway_integration.options_integration_bookings_all,
     aws_api_gateway_integration.options_integration_access_code,
+    aws_api_gateway_integration.options_integration_bikes_all,
   ]
 
   rest_api_id = aws_api_gateway_rest_api.dals_api.id
@@ -1217,6 +1293,8 @@ resource "aws_api_gateway_deployment" "dals_api_deployment" {
       aws_api_gateway_integration.get_bike_feedback_integration,
       aws_api_gateway_method.get_all_bookings_get_method,
       aws_api_gateway_integration.get_all_bookings_integration,
+      aws_api_gateway_method.get_all_bikes_get_method,
+      aws_api_gateway_integration.get_all_bikes_integration,
 
       # Include OPTIONS methods in triggers to force redeployment when CORS changes
       aws_api_gateway_method.options_method_bikes,
@@ -1233,6 +1311,7 @@ resource "aws_api_gateway_deployment" "dals_api_deployment" {
       aws_api_gateway_method.options_method_bookings_history,
       aws_api_gateway_method.options_method_bookings_all,
       aws_api_gateway_method.options_method_access_code,
+      aws_api_gateway_method.options_method_bikes_all,
     ]))
   }
 

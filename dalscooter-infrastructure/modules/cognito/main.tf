@@ -36,6 +36,7 @@ resource "aws_cognito_user_pool" "dalscooter_user_pool" {
     name                     = "userType"
     attribute_data_type      = "String"
     mutable                  = true
+    required            = false
   }
   schema {
     name                = "questions"

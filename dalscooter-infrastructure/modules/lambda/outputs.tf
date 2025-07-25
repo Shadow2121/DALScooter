@@ -121,3 +121,8 @@ output "get_all_bookings_lambda" {
   description = "The Lambda function object for getting all bookings (Admin)."
   value       = aws_lambda_function.get_all_bookings_lambda
 }
+
+output "get_all_bikes_lambda" {
+  description = "The Lambda function object for getting all bikes (Admin)."
+  value       = aws_lambda_function.get_all_bikes_lambda
+}
