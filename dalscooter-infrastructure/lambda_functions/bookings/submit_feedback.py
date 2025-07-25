@@ -22,8 +22,8 @@ def lambda_handler(event, context):
     print(f"Incoming event: {json.dumps(event)}")
 
     dynamodb = boto3.resource('dynamodb')
-    feedback_table_name = os.environ.get('FEEDBACK_TABLE_NAME', 'DALScooter_Feedback')
-    bikes_table_name = os.environ.get('BIKES_TABLE_NAME', 'DALScooter_Bikes') # Get bikes table name
+    feedback_table_name = os.environ.get('FEEDBACK_TABLE_NAME', 'DALScooterFeedback')
+    bikes_table_name = os.environ.get('BIKES_TABLE_NAME', 'DALScooterBikes') # Get bikes table name
 
     if not feedback_table_name or not bikes_table_name:
         print("ERROR: Environment variables FEEDBACK_TABLE_NAME or BIKES_TABLE_NAME not set.")

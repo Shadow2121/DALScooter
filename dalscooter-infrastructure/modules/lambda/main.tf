@@ -892,3 +892,30 @@ resource "aws_lambda_function" "get_bike_feedback_lambda" {
     Name = "dals_get_bike_feedback_lambda"
   }
 }
+
+data "archive_file" "lambda_zip_get_all_bookings_lambda" {
+  type        = "zip"
+  source_file  = "${path.root}/lambda_functions/bookings/get_all_bookings.py"
+  output_path = "${path.root}/lambda_functions/build/bookings/get_all_bookings.zip"
+}
+
+resource "aws_lambda_function" "get_all_bookings_lambda" {
+  function_name = "dals_get_all_bookings"
+  handler       = "get_all_bookings.lambda_handler"
+  runtime       = "python3.11"
+  filename      = data.archive_file.lambda_zip_get_all_bookings_lambda.output_path
+  source_code_hash = data.archive_file.lambda_zip_get_all_bookings_lambda.output_base64sha256
+  timeout       = 30
+  memory_size   = 128
+  role          = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      BOOKINGS_TABLE_NAME = var.bookings_table_name
+    }
+  }
+
+  tags = {
+    Name = "dals_get_all_bookings_lambda"
+  }
+}

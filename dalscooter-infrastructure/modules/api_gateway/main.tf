@@ -261,6 +261,12 @@ resource "aws_api_gateway_resource" "bookings_history_resource" {
   path_part   = "history"
 }
 
+resource "aws_api_gateway_resource" "bookings_all_resource" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  parent_id   = aws_api_gateway_resource.bookings_resource.id
+  path_part   = "all"
+}
+
 
 # METHODS AND INTEGRATIONS FOR BOOKING/RESERVATION MODULE
 
@@ -508,6 +514,32 @@ resource "aws_lambda_permission" "export_feedback_to_s3_api_gateway_permission" 
   source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/*"
 }
 
+resource "aws_api_gateway_method" "get_all_bookings_get_method" {
+  rest_api_id   = aws_api_gateway_rest_api.dals_api.id
+  resource_id   = aws_api_gateway_resource.bookings_all_resource.id
+  http_method   = "GET"
+  authorization = "COGNITO_USER_POOLS"
+  authorizer_id = aws_api_gateway_authorizer.cognito_authorizer.id
+}
+
+# NEW: Integration for GET /bookings/all
+resource "aws_api_gateway_integration" "get_all_bookings_integration" {
+  rest_api_id             = aws_api_gateway_rest_api.dals_api.id
+  resource_id             = aws_api_gateway_resource.bookings_all_resource.id
+  http_method             = aws_api_gateway_method.get_all_bookings_get_method.http_method
+  integration_http_method = "POST"
+  type                    = "AWS_PROXY"
+  uri                     = var.get_all_bookings_lambda.invoke_arn # Reference the new Lambda
+}
+
+resource "aws_lambda_permission" "allow_api_gateway_to_invoke_get_all_bookings" {
+  statement_id  = "AllowExecutionFromAPIGatewayGetAllBookings"
+  action        = "lambda:InvokeFunction"
+  function_name = var.get_all_bookings_lambda.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/GET/bookings/all"
+}
+
 # API Gateway Deployment (UPDATED depends_on and triggers)
 resource "aws_api_gateway_deployment" "dals_api_deployment" {
   depends_on = [
@@ -523,7 +555,8 @@ resource "aws_api_gateway_deployment" "dals_api_deployment" {
     aws_api_gateway_integration.cancel_booking_integration,
     aws_api_gateway_integration.update_booking_integration,
     aws_api_gateway_integration.export_feedback_to_s3_integration,
-    aws_api_gateway_integration.get_bike_feedback_integration, # NEW
+    aws_api_gateway_integration.get_bike_feedback_integration, 
+    aws_api_gateway_integration.get_all_bookings_integration, 
   ]
 
   rest_api_id = aws_api_gateway_rest_api.dals_api.id
@@ -556,6 +589,8 @@ resource "aws_api_gateway_deployment" "dals_api_deployment" {
       aws_api_gateway_integration.export_feedback_to_s3_integration, 
       aws_api_gateway_method.get_bike_feedback_get_method,
       aws_api_gateway_integration.get_bike_feedback_integration,
+      aws_api_gateway_method.get_all_bookings_get_method, 
+      aws_api_gateway_integration.get_all_bookings_integration, 
     ]))
   }
 

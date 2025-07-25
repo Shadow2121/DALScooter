@@ -71,3 +71,8 @@ variable "get_bike_feedback_lambda" {
   description = "The Lambda function object for get_bike_feedback_lambda."
   type        = any
 }
+
+variable "get_all_bookings_lambda" {
+  description = "The Lambda function object for get_all_bookings_lambda."
+  type        = any
+}
