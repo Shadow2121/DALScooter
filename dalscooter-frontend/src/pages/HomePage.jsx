@@ -1,15 +1,17 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
 import BikeDetailsModal from '../components/bikes/BikeDetailsModal';
-import { useAuth } from '../context/AuthContext'; // Ensure this path is correct
-// Removed import styles from '../styles/css/HomePage.module.css'; // This line should be removed
+import BookBikeModal from '../components/bikes/BookBikeModal';
+import { useAuth } from '../context/AuthContext'; // Ensure useAuth is imported
 
 const HomePage = () => {
-  const { isAuthenticated, isAdmin, isCustomer, isLoading: authLoading, user } = useAuth();
+  // MODIFIED LINE: Add 'user' to destructuring
+  const { isAuthenticated, isCustomer, isLoading: authLoading, user } = useAuth(); 
   const [bikes, setBikes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedBike, setSelectedBike] = useState(null);
+  const [bikeToBook, setBikeToBook] = useState(null);
 
   const [locationFilter, setLocationFilter] = useState('');
   const [modelFilter, setModelFilter] = useState('');
@@ -22,7 +24,7 @@ const HomePage = () => {
     try {
       const allBikesResponse = await api.get('/bikes/availability');
       const allFetchedBikes = allBikesResponse.data.bikes;
-      
+
       setBikes(allFetchedBikes);
 
       const locations = new Set();
@@ -46,13 +48,26 @@ const HomePage = () => {
     fetchBikes();
   }, [fetchBikes]);
 
-  const handleBikeClick = (bike) => {
+  const handleBikeCardClick = (bike) => {
     setSelectedBike(bike);
   };
 
-  const handleCloseModal = () => {
+  const handleCloseDetailsModal = () => {
     setSelectedBike(null);
-    fetchBikes(); 
+    fetchBikes();
+  };
+
+  const handleOpenBookModal = (bike) => {
+    setBikeToBook(bike);
+  };
+
+  const handleCloseBookModal = () => {
+    setBikeToBook(null);
+  };
+
+  const handleBookingSuccess = () => {
+    handleCloseBookModal();
+    fetchBikes();
   };
 
   const filteredBikes = bikes.filter(bike => {
@@ -73,15 +88,15 @@ const HomePage = () => {
     <div className="p-6">
       <h1 className="text-3xl font-bold text-gray-800 mb-6 text-center">Welcome to DALScooter!</h1>
       {isAuthenticated ? (
-        <p className="text-lg text-gray-700 mb-4 text-center">Hello, {user?.username || 'Authenticated User'}! You are a {isAdmin ? 'Franchise Operator' : 'Customer'}.</p>
+        // 'user' is now defined
+        <p className="text-lg text-gray-700 mb-4 text-center">Hello, {user?.username || 'Authenticated User'}! You are a {isCustomer ? 'Customer' : 'Franchise Operator'}.</p>
       ) : (
         <p className="text-lg text-gray-600 mb-4 text-center">Browse our available bikes below, or sign in/register to book a scooter.</p>
       )}
-      
+
       <div className="bg-white p-6 rounded-lg shadow-md mb-6">
         <h2 className="text-2xl font-semibold text-gray-800 mb-4 border-b pb-2">Available Bikes</h2>
 
-        {/* Filter Controls */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           <div>
             <label htmlFor="locationFilter" className="block text-sm font-medium text-gray-700 mb-1">Filter by Location:</label>
@@ -124,17 +139,27 @@ const HomePage = () => {
             {filteredBikes.map((bike) => (
               <div 
                 key={bike.bikeId} 
-                className="bg-gray-50 p-4 rounded-lg shadow-md border border-gray-200 cursor-pointer hover:shadow-lg transition-shadow duration-200"
-                onClick={() => handleBikeClick(bike)}
+                className="bg-gray-50 p-4 rounded-lg shadow-md border border-gray-200 cursor-pointer hover:shadow-lg transition-shadow duration-200 flex flex-col justify-between"
+                onClick={() => handleBikeCardClick(bike)}
               >
-                <h3 className="text-xl font-semibold text-blue-700 mb-2">{bike.model}</h3>
-                <p className="text-gray-700 text-sm"><strong>Location:</strong> {bike.location}</p>
-                <p className="text-gray-700 text-sm"><strong>Rate:</strong> ${bike.ratePerHour ? parseFloat(bike.ratePerHour).toFixed(2) : 'N/A'} / hour</p>
-                <p className="text-gray-600 text-sm mt-2 line-clamp-2">{bike.description || 'No description available.'}</p>
-                {/* Corrected line: Removed the JSX comment that was causing the error */}
-                <p className={`mt-2 font-bold ${bike.status === 'available' ? 'text-green-600' : 'text-red-600'}`}>
-                  {bike.status === 'available' ? 'Available for Booking' : `Status: ${bike.status.replace(/_/g, ' ').replace(/^./, str => str.toUpperCase())}`}
-                </p>
+                <div>
+                  <h3 className="text-xl font-semibold text-blue-700 mb-2">{bike.model}</h3>
+                  <p className="text-gray-700 text-sm"><strong>Location:</strong> {bike.location}</p>
+                  <p className="text-gray-700 text-sm"><strong>Rate:</strong> ${bike.ratePerHour ? parseFloat(bike.ratePerHour).toFixed(2) : 'N/A'} / hour</p>
+                  <p className="text-gray-600 text-sm mt-2 line-clamp-2">{bike.description || 'No description available.'}</p>
+                  <p className={`mt-2 font-bold ${bike.status === 'available' ? 'text-green-600' : 'text-red-600'}`}>
+                    {bike.status === 'available' ? 'Available for Booking' : `Status: ${bike.status.replace(/_/g, ' ').replace(/^./, str => str.toUpperCase())}`}
+                  </p>
+                </div>
+
+                {isAuthenticated && isCustomer && bike.status === 'available' && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handleOpenBookModal(bike); }}
+                    className="mt-4 w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-md shadow-md transition-colors"
+                  >
+                    Book Now
+                  </button>
+                )}
               </div>
             ))}
           </div>
@@ -142,7 +167,15 @@ const HomePage = () => {
       </div>
 
       {selectedBike && (
-        <BikeDetailsModal bike={selectedBike} onClose={handleCloseModal} />
+        <BikeDetailsModal bike={selectedBike} onClose={handleCloseDetailsModal} />
+      )}
+
+      {bikeToBook && (
+        <BookBikeModal 
+          bike={bikeToBook} 
+          onClose={handleCloseBookModal} 
+          onBookingSuccess={handleBookingSuccess} 
+        />
       )}
     </div>
   );
