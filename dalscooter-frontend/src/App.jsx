@@ -56,7 +56,7 @@ function App() {
       {/* Applied Tailwind classes for global layout */}
       <div className="min-h-screen flex flex-col font-inter bg-gray-100">
         <Navbar />
-        <main className="flex-grow container mx-auto p-4">
+        <main className="flex-grow w-full min-w-0 max-w-screen-xl mx-auto p-4">
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<HomePage />} />

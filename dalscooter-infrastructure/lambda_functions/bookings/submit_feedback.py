@@ -29,6 +29,10 @@ def lambda_handler(event, context):
         print("ERROR: Environment variables FEEDBACK_TABLE_NAME or BIKES_TABLE_NAME not set.")
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': 'Configuration error: Table names not set.'})
         }
     
@@ -46,12 +50,20 @@ def lambda_handler(event, context):
         if not all([bike_id, rating, comment is not None]):
             return {
                 'statusCode': 400,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': 'Missing required fields: bikeId, rating, comment'})
             }
         
         if not (1 <= rating <= 5):
             return {
                 'statusCode': 400,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': 'Rating must be between 1 and 5.'})
             }
 
@@ -63,6 +75,10 @@ def lambda_handler(event, context):
                 print(f"ERROR: Bike with ID {bike_id} not found for feedback submission.")
                 return {
                     'statusCode': 404,
+                    'headers': {
+                        'Access-Control-Allow-Origin': '*',
+                        'Content-Type': 'application/json'
+                    },
                     'body': json.dumps({'message': f'Bike with ID {bike_id} not found. Cannot submit feedback.'})
                 }
         except ClientError as e:
@@ -70,6 +86,10 @@ def lambda_handler(event, context):
             print(traceback.format_exc())
             return {
                 'statusCode': 500,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': f'Error checking bike existence: {e.response["Error"]["Message"]}'})
             }
 
@@ -92,7 +112,10 @@ def lambda_handler(event, context):
 
         return {
             'statusCode': 201, # 201 Created
-            'headers': {'Content-Type': 'application/json'},
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({
                 'message': 'Feedback submitted successfully.',
                 'feedbackId': feedback_id
@@ -102,6 +125,10 @@ def lambda_handler(event, context):
     except json.JSONDecodeError:
         return {
             'statusCode': 400,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': 'Invalid JSON in request body'})
         }
     except KeyError as e:
@@ -109,6 +136,10 @@ def lambda_handler(event, context):
         print(traceback.format_exc()) # Print full traceback
         return {
             'statusCode': 400,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': f'Missing data in request or context: {str(e)}'})
         }
     except Exception as e:
@@ -116,5 +147,9 @@ def lambda_handler(event, context):
         print(traceback.format_exc()) # Print full traceback
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': f'An unexpected error occurred: {str(e)}'})
         }

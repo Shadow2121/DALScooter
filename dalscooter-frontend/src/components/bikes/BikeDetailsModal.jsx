@@ -125,7 +125,7 @@ const BikeDetailsModal = ({ bike, onClose }) => {
                     <p className="text-sm text-gray-500">{new Date(item.timestamp).toLocaleDateString()}</p>
                   </div>
                   <p className="text-gray-700 italic">"{item.comment}"</p>
-                  <p className="text-sm text-gray-600 mt-2">By User: {item.userId ? item.userId.substring(0, 8) + '...' : 'Anonymous'}</p>
+                  <p className="text-sm text-gray-600 mt-2">By User: {item.userName ? item.userName : 'Anonymous'}</p>
                 </div>
               ))}
             </div>
