@@ -6,7 +6,11 @@ export default {
     "./src/**/*.{js,jsx}"
   ],
   theme: {
-    extend: {},
+    extend: {
+      fontFamily: {
+        inter: ['Inter', 'sans-serif'], // Assuming you want Inter font
+      },
+    },
   },
   plugins: [],
 }
