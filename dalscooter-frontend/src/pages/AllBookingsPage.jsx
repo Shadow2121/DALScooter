@@ -45,18 +45,17 @@ const AllBookingsPage = () => {
 
   const handleCloseModal = () => {
     setSelectedBookingRefCode(null);
-    // fetchAllBookings(); // Optionally re-fetch if status might change
+    // fetchAllBookings(); 
   };
 
-  // Date formatting options for consistent display (e.g., YYYY-MM-DD HH:MM)
   const dateTimeOptions = { 
     year: 'numeric', 
     month: '2-digit', 
     day: '2-digit', 
     hour: '2-digit', 
     minute: '2-digit', 
-    hour12: false, // Use 24-hour format
-    timeZone: 'UTC' // Display in UTC to match API input/output if API is UTC
+    hour12: false,
+    timeZone: 'UTC'
   };
 
   if (authLoading || loading) {
@@ -95,17 +94,18 @@ const AllBookingsPage = () => {
         <div className="overflow-x-auto">
           <table className="min-w-full bg-white border border-gray-200 rounded-lg">
             <thead className="bg-gray-100">
-              <tr>
-                <th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Booking Ref Code</th>
-                <th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">User ID</th>
-                <th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Bike ID</th>
-                <th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Bike Type</th>
-                <th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Start Time (UTC)</th> {/* Updated header */}
-                <th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">End Time (UTC)</th> {/* Updated header */}
-                <th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Status</th>
-                <th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Total Cost</th>
-                <th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Access Code</th>
-              </tr>
+              {/* Removed whitespace using comments to fix hydration error */}
+              <tr>{/*
+                */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Booking Ref Code</th>{/*
+                */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">User ID</th>{/*
+                */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Bike ID</th>{/*
+                */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Bike Type</th>{/*
+                */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Start Time (UTC)</th>{/*
+                */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">End Time (UTC)</th>{/*
+                */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Status</th>{/*
+                */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Total Cost</th>{/*
+                */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Access Code</th>{/*
+              */}</tr>
             </thead>
             <tbody>
               {bookings.map((booking) => (
@@ -113,21 +113,18 @@ const AllBookingsPage = () => {
                   key={booking.bookingReferenceCode} 
                   className="hover:bg-gray-50 border-b last:border-b-0 cursor-pointer" 
                   onClick={() => handleRowClick(booking.bookingReferenceCode)} 
-                >
-                  {/* Removed substring for full ID visibility */}
-                  <td className="py-3 px-4 text-sm text-gray-700">{booking.bookingReferenceCode || 'N/A'}</td>
-                  <td className="py-3 px-4 text-sm text-gray-700">{booking.userId || 'N/A'}</td>
-                  <td className="py-3 px-4 text-sm text-gray-700">{booking.bikeId || 'N/A'}</td>
-                  <td className="py-3 px-4 text-sm text-gray-700">{booking.bikeType || 'N/A'}</td>
-                  <td className="py-3 px-4 text-sm text-gray-700">
-                    {/* Format date to UTC string */}
+                >{/*
+                  */}<td className="py-3 px-4 text-sm text-gray-700">{booking.bookingReferenceCode || 'N/A'}</td>{/*
+                  */}<td className="py-3 px-4 text-sm text-gray-700">{booking.userId || 'N/A'}</td>{/*
+                  */}<td className="py-3 px-4 text-sm text-gray-700">{booking.bikeId || 'N/A'}</td>{/*
+                  */}<td className="py-3 px-4 text-sm text-gray-700">{booking.bikeType || 'N/A'}</td>{/*
+                  */}<td className="py-3 px-4 text-sm text-gray-700">
                     {booking.startTime ? new Date(booking.startTime).toLocaleString('en-US', dateTimeOptions) : 'N/A'}
-                  </td>
-                  <td className="py-3 px-4 text-sm text-gray-700">
-                    {/* Format date to UTC string */}
+                  </td>{/*
+                  */}<td className="py-3 px-4 text-sm text-gray-700">
                     {booking.endTime ? new Date(booking.endTime).toLocaleString('en-US', dateTimeOptions) : 'N/A'}
-                  </td>
-                  <td className="py-3 px-4 text-sm">
+                  </td>{/*
+                  */}<td className="py-3 px-4 text-sm">
                     <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
                       booking.status === 'active' ? 'bg-green-100 text-green-800' :
                       booking.status === 'pending_approval' ? 'bg-yellow-100 text-yellow-800' :
@@ -137,12 +134,12 @@ const AllBookingsPage = () => {
                     }`}>
                       {formatStatusName(booking.status)}
                     </span>
-                  </td>
-                  <td className="py-3 px-4 text-sm text-gray-700">
+                  </td>{/*
+                  */}<td className="py-3 px-4 text-sm text-gray-700">
                     ${booking.totalCost ? parseFloat(booking.totalCost).toFixed(2) : 'N/A'} 
-                  </td>
-                  <td className="py-3 px-4 text-sm text-gray-700">{booking.accessCode || 'N/A'}</td>
-                </tr>
+                  </td>{/*
+                  */}<td className="py-3 px-4 text-sm text-gray-700">{booking.accessCode || 'N/A'}</td>{/*
+                */}</tr>
               ))}
             </tbody>
           </table>

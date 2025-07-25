@@ -26,6 +26,10 @@ def lambda_handler(event, context):
         print("ERROR: Environment variable BOOKINGS_TABLE_NAME not set.")
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': 'Configuration error: Table name not set.'})
         }
     
@@ -58,7 +62,10 @@ def lambda_handler(event, context):
 
         return {
             'statusCode': 200,
-            'headers': {'Content-Type': 'application/json'},
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({
                 'message': 'Booking history retrieved successfully',
                 'bookings': bookings
@@ -70,6 +77,10 @@ def lambda_handler(event, context):
         print(traceback.format_exc()) # Print full traceback
         return {
             'statusCode': 400,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': f'Missing data in request or context: {str(e)}'})
         }
     except Exception as e:
@@ -77,5 +88,9 @@ def lambda_handler(event, context):
         print(traceback.format_exc()) # Print full traceback
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': f'An unexpected error occurred: {str(e)}'})
         }
