@@ -223,65 +223,74 @@ function AuthHandler({ className, initialView }) { // Accept initialView prop
   };
 
   return (
-    <div className={className}>
-      <div className="auth-card">
-        <MessageBox message={error} type="error" />
-        <MessageBox message={success} type="success" />
-        {currentView === 'login' && ( // Use currentView here
-          <LoginForm
-            email={email}
-            setEmail={setEmail}
-            password={password}
-            setPassword={setPassword}
-            onSubmit={handleSignIn}
-            setView={setCurrentView} // Keep setView for internal AuthHandler transitions (e.g., forgot password)
-          />
-        )}
-        {currentView === 'signup' && ( // Use currentView here
-          <SignUpForm
-            email={email}
-            setEmail={setEmail}
-            password={password}
-            setPassword={setPassword}
-            name={name}
-            setName={setName}
-            userType={userType}
-            setUserType={setUserType}
-            questions={questions}
-            handleQuestionChange={handleQuestionChange}
-            onSubmit={handleSignUp}
-            setView={setCurrentView} // Keep setView
-          />
-        )}
-        {currentView === 'verify' && ( // Use currentView here
-          <VerifyForm
-            verificationCode={verificationCode}
-            setVerificationCode={setVerificationCode}
-            onSubmit={handleVerify}
-          />
-        )}
-        {currentView === 'question' && ( // Use currentView here
-          <QuestionForm
-            challengeQuestion={challengeQuestion}
-            challengeAnswer={challengeAnswer}
-            setChallengeAnswer={setChallengeAnswer}
-            onSubmit={handleChallengeAnswer}
-          />
-        )}
-        {currentView === 'caesar' && ( // Use currentView here
-          <CaesarForm
-            challengeClue={challengeClue}
-            challengeShift={challengeShift}
-            challengeAnswer={challengeAnswer}
-            setChallengeAnswer={setChallengeAnswer}
-            onSubmit={handleChallengeAnswer}
-          />
-        )}
+    <>
+    {currentView !== 'dashboard' ? (
+      <div className={className}>
+        <div className="auth-card">
+          <MessageBox message={error} type="error" />
+          <MessageBox message={success} type="success" />
+          {currentView === 'login' && ( // Use currentView here
+            <LoginForm
+              email={email}
+              setEmail={setEmail}
+              password={password}
+              setPassword={setPassword}
+              onSubmit={handleSignIn}
+              setView={setCurrentView} // Keep setView for internal AuthHandler transitions (e.g., forgot password)
+            />
+          )}
+          {currentView === 'signup' && ( // Use currentView here
+            <SignUpForm
+              email={email}
+              setEmail={setEmail}
+              password={password}
+              setPassword={setPassword}
+              name={name}
+              setName={setName}
+              userType={userType}
+              setUserType={setUserType}
+              questions={questions}
+              handleQuestionChange={handleQuestionChange}
+              onSubmit={handleSignUp}
+              setView={setCurrentView} // Keep setView
+            />
+          )}
+          {currentView === 'verify' && ( // Use currentView here
+            <VerifyForm
+              verificationCode={verificationCode}
+              setVerificationCode={setVerificationCode}
+              onSubmit={handleVerify}
+            />
+          )}
+          {currentView === 'question' && ( // Use currentView here
+            <QuestionForm
+              challengeQuestion={challengeQuestion}
+              challengeAnswer={challengeAnswer}
+              setChallengeAnswer={setChallengeAnswer}
+              onSubmit={handleChallengeAnswer}
+            />
+          )}
+          {currentView === 'caesar' && ( // Use currentView here
+            <CaesarForm
+              challengeClue={challengeClue}
+              challengeShift={challengeShift}
+              challengeAnswer={challengeAnswer}
+              setChallengeAnswer={setChallengeAnswer}
+              onSubmit={handleChallengeAnswer}
+            />
+          )}
+        </div>
+      </div>
+    ): (
+      <div >
+        
         {currentView === 'dashboard' && ( // Use currentView here
           <Dashboard userType={loggedInUserType} onLogout={handleLogout} />
-        )}
+      )}
       </div>
-    </div>
+    )}
+    </>
+    
   );
 }
 
