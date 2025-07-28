@@ -70,6 +70,9 @@ module "api_gateway" {
   get_all_bikes_lambda            = module.lambda.get_all_bikes_lambda
   export_dashboard_data_lambda    = module.lambda.export_dashboard_data_lambda
   get_frontend_config_lambda      = module.lambda.get_frontend_config_lambda
+  get_all_concerns_lambda         = module.lambda.get_all_concerns_lambda
+  raise_concern_lambda            = module.lambda.raise_concern_lambda
+  resolve_concern_lambda          = module.lambda.resolve_concern_lambda
 }
 
 module "s3" {

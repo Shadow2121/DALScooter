@@ -90,3 +90,18 @@ variable "get_all_bikes_lambda" {
   description = "The Lambda function for getting all bikes."
   type        = any
 }
+
+variable "get_all_concerns_lambda" {
+  description = "The Lambda function for getting all concerns."
+  type = any
+}
+
+variable "resolve_concern_lambda" {
+  description = "The Lambda function for resolving a user concern."
+  type = any
+}
+
+variable "raise_concern_lambda" {
+  description = "The Lambda function raising a concern."
+  type = any
+}
