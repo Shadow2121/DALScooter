@@ -16,6 +16,10 @@ def lambda_handler(event, context):
         print("ERROR: Environment variables for tables not set.")
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': 'Configuration error: Table names not set.'})
         }
     
@@ -30,6 +34,10 @@ def lambda_handler(event, context):
         if not booking_id:
             return {
                 'statusCode': 400,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': 'Missing booking_id in path parameters'})
             }
 
@@ -40,12 +48,20 @@ def lambda_handler(event, context):
         if not booking:
             return {
                 'statusCode': 404,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': 'Booking not found'})
             }
         
         if booking.get('userId') != customer_id:
             return {
                 'statusCode': 403, # Forbidden
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': 'Access denied: You do not own this booking.'})
             }
 
@@ -53,6 +69,10 @@ def lambda_handler(event, context):
         if current_status not in ['pending_approval', 'approved']:
             return {
                 'statusCode': 409, # Conflict
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': f'Booking cannot be cancelled in {current_status} status.'})
             }
         
@@ -69,6 +89,10 @@ def lambda_handler(event, context):
             # You might want to implement a refund policy here too
             return {
                 'statusCode': 409,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': 'Cannot cancel booking within 1 hour of start time.'})
             }
 
@@ -97,7 +121,10 @@ def lambda_handler(event, context):
 
         return {
             'statusCode': 200,
-            'headers': {'Content-Type': 'application/json'},
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': 'Booking cancelled successfully.'})
         }
 
@@ -105,17 +132,29 @@ def lambda_handler(event, context):
         print(f"KeyError: {e}")
         return {
             'statusCode': 400,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': f'Missing data in request or context: {str(e)}'})
         }
     except ClientError as e:
         print(f"ERROR: DynamoDB Client Error cancelling booking: {e.response['Error']['Code']} - {e.response['Error']['Message']}")
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': f'Error cancelling booking: {e.response["Error"]["Message"]}'})
         }
     except Exception as e:
         print(f"ERROR: Unhandled exception in cancel_booking: {e}")
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': f'An unexpected error occurred: {str(e)}'})
         }

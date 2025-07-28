@@ -28,6 +28,10 @@ def lambda_handler(event, context):
         print(f"Authorization failed: User not in AdminGroup. Groups: {user_groups}")
         return {
             'statusCode': 403,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': 'Forbidden: Only Franchise Operators can view all bookings.'})
         }
 
@@ -38,6 +42,10 @@ def lambda_handler(event, context):
         print("ERROR: Environment variable BOOKINGS_TABLE_NAME not set.")
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': 'Configuration error: Table name not set.'})
         }
     
@@ -60,6 +68,7 @@ def lambda_handler(event, context):
         return {
             'statusCode': 200,
             'headers': {
+                'Access-Control-Allow-Origin': '*',
                 'Content-Type': 'application/json'
             },
             'body': json.dumps({
@@ -73,6 +82,10 @@ def lambda_handler(event, context):
         print(traceback.format_exc())
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': f'Error retrieving all bookings: {e.response["Error"]["Message"]}'})
         }
     except Exception as e:
@@ -80,5 +93,9 @@ def lambda_handler(event, context):
         print(traceback.format_exc())
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': f'An unexpected error occurred: {str(e)}'})
         }

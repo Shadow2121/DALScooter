@@ -67,6 +67,7 @@ module "api_gateway" {
   export_feedback_to_s3_lambda = module.lambda.export_feedback_to_s3_lambda
   get_bike_feedback_lambda     = module.lambda.get_bike_feedback_lambda
   get_all_bookings_lambda     = module.lambda.get_all_bookings_lambda
+  get_all_bikes_lambda = module.lambda.get_all_bikes_lambda 
 }
 
 module "s3" {

@@ -25,6 +25,10 @@ def lambda_handler(event, context):
         print("ERROR: Environment variable BOOKINGS_TABLE_NAME not set.")
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': 'Configuration error: Table name not set.'})
         }
     
@@ -37,6 +41,10 @@ def lambda_handler(event, context):
         if not booking_reference_code:
             return {
                 'statusCode': 400,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': 'Missing booking_reference_code in path'})
             }
 
@@ -46,6 +54,10 @@ def lambda_handler(event, context):
         if not booking:
             return {
                 'statusCode': 404,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': 'Booking not found'})
             }
         
@@ -53,6 +65,10 @@ def lambda_handler(event, context):
         if booking.get('userId') != customer_id:
             return {
                 'statusCode': 403, # Forbidden
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': 'Access denied: You do not own this booking.'})
             }
 
@@ -74,7 +90,10 @@ def lambda_handler(event, context):
 
             return {
                 'statusCode': 200,
-                'headers': {'Content-Type': 'application/json'},
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({
                     'accessCode': booking.get('accessCode'),
                     'duration': duration,
@@ -84,6 +103,10 @@ def lambda_handler(event, context):
         else:
             return {
                 'statusCode': 409, # Conflict
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': f'Booking status is {booking.get("status")}. Access code not available yet.'})
             }
 
@@ -91,11 +114,19 @@ def lambda_handler(event, context):
         print(f"KeyError: {e}")
         return {
             'statusCode': 400,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': f'Missing data in request or context: {str(e)}'})
         }
     except Exception as e:
         print(f"ERROR: Unhandled exception in get_access_code: {e}")
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': f'An unexpected error occurred: {str(e)}'})
         }
