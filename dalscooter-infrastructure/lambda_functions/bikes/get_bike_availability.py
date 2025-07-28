@@ -11,6 +11,10 @@ def lambda_handler(event, context):
     if not bikes_table_name or not bookings_table_name:
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': 'Environment variables BIKES_TABLE_NAME or BOOKINGS_TABLE_NAME not set'})
         }
     
@@ -45,6 +49,7 @@ def lambda_handler(event, context):
         return {
             'statusCode': 200,
             'headers': {
+                'Access-Control-Allow-Origin': '*',
                 'Content-Type': 'application/json'
             },
             'body': json.dumps({
@@ -56,5 +61,9 @@ def lambda_handler(event, context):
         print(f"Error getting bike availability: {e}")
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': f'Could not retrieve bike availability: {str(e)}'})
         }
