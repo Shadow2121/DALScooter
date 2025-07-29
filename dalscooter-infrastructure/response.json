@@ -1,0 +1,1 @@
+{"statusCode": 200, "body": "{\"message\": \"Dashboard data exported successfully to S3\", \"files_created\": [\"bikes_analytics_dashboard.csv\", \"bookings_analytics_dashboard.csv\", \"users_analytics_dashboard.csv\", \"sentiment_analytics_dashboard.csv\"], \"bucket\": \"dalscooter-feedback-export-dev-20250729160649\", \"timestamp\": \"2025-07-29T16:10:39.981Z\"}"}
