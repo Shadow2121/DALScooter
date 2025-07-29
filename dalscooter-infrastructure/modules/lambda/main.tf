@@ -460,9 +460,10 @@ resource "aws_lambda_function" "reserve_booking_lambda" {
 
   environment {
     variables = {
-      BOOKINGS_TABLE_NAME        = var.bookings_table_name
-      BIKES_TABLE_NAME           = var.bikes_table_name
-      BOOKING_REQUESTS_QUEUE_URL = var.booking_requests_queue_url
+      BOOKINGS_TABLE_NAME = var.bookings_table_name
+      BIKES_TABLE_NAME    = var.bikes_table_name
+      BOOKING_REQUESTS_QUEUE_URL = var.booking_requests_queue_url 
+      NOTIFICATION_QUEUE_URL = var.notification_queue_url
     }
   }
 
@@ -708,6 +709,8 @@ resource "aws_lambda_function" "process_booking_request_lambda" {
       BOOKINGS_TABLE_NAME                = var.bookings_table_name
       BIKES_TABLE_NAME                   = var.bikes_table_name
       SCHEDULED_STATUS_UPDATE_LAMBDA_ARN = aws_lambda_function.update_bike_status_on_schedule_lambda.arn
+      USER_POOL_ID        = var.user_pool_id  
+      NOTIFICATION_QUEUE_URL = var.notification_queue_url
     }
   }
 
