@@ -940,6 +940,7 @@ resource "aws_lambda_function" "get_bike_feedback_lambda" {
   }
 }
 
+
 data "archive_file" "lambda_zip_analyze_feedback_sentiment" {
   type        = "zip"
   source_file = "${path.root}/lambda_functions/feedback/analyze_feedback_sentiment.py"
@@ -954,16 +955,69 @@ resource "aws_lambda_function" "analyze_feedback_sentiment_lambda" {
   source_code_hash = data.archive_file.lambda_zip_analyze_feedback_sentiment.output_base64sha256
   timeout          = 60
   memory_size      = 256
-  role             = aws_iam_role.auth_lambda_exec_role.arn
 
+  role = aws_iam_role.auth_lambda_exec_role.arn
   environment {
     variables = {
       FEEDBACK_TABLE_NAME = var.feedback_table_name
     }
   }
-
   tags = {
     Name = "dals_analyze_feedback_sentiment_lambda"
+  }
+}
+
+data "archive_file" "lambda_zip_get_all_bookings_lambda" {
+  type        = "zip"
+  source_file = "${path.root}/lambda_functions/bookings/get_all_bookings.py"
+  output_path = "${path.root}/lambda_functions/build/bookings/get_all_bookings.zip"
+}
+
+resource "aws_lambda_function" "get_all_bookings_lambda" {
+  function_name    = "dals_get_all_bookings"
+  handler          = "get_all_bookings.lambda_handler"
+  runtime          = "python3.11"
+  filename         = data.archive_file.lambda_zip_get_all_bookings_lambda.output_path
+  source_code_hash = data.archive_file.lambda_zip_get_all_bookings_lambda.output_base64sha256
+  timeout          = 30
+  memory_size      = 128
+  role             = aws_iam_role.auth_lambda_exec_role.arn
+
+  environment {
+    variables = {
+      BOOKINGS_TABLE_NAME = var.bookings_table_name
+    }
+  }
+
+  tags = {
+    Name = "dals_get_all_bookings_lambda"
+  }
+}
+
+data "archive_file" "lambda_zip_get_all_bikes_lambda" {
+  type        = "zip"
+  source_file = "${path.root}/lambda_functions/bikes/get_all_bikes.py"
+  output_path = "${path.root}/lambda_functions/build/bikes/get_all_bikes.zip"
+}
+
+# Get All Bikes Lambda
+resource "aws_lambda_function" "get_all_bikes_lambda" {
+  function_name    = "DALScooterGetAllBikes"
+  handler          = "get_all_bikes.lambda_handler"
+  runtime          = "python3.11" # Or your preferred Python runtime
+  filename         = data.archive_file.lambda_zip_get_all_bikes_lambda.output_path
+  source_code_hash = data.archive_file.lambda_zip_get_all_bikes_lambda.output_base64sha256
+  timeout          = 30
+  memory_size      = 128
+  role             = aws_iam_role.auth_lambda_exec_role.arn
+  environment {
+    variables = {
+      BIKES_TABLE_NAME = var.bikes_table_name
+    }
+  }
+
+  tags = {
+    Project = "DALScooter"
   }
 }
 

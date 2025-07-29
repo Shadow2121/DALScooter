@@ -81,3 +81,12 @@ variable "get_frontend_config_lambda" {
   description = "The Lambda function object for get_frontend_config."
   type        = any
 }
+variable "get_all_bookings_lambda" {
+  description = "The Lambda function object for get_all_bookings_lambda."
+  type        = any
+}
+
+variable "get_all_bikes_lambda" {
+  description = "The Lambda function for getting all bikes."
+  type        = any
+}

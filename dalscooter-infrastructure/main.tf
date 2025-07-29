@@ -65,8 +65,10 @@ module "api_gateway" {
   cancel_booking_lambda           = module.lambda.cancel_booking_lambda
   update_booking_lambda           = module.lambda.update_booking_lambda
   export_feedback_to_s3_lambda    = module.lambda.export_feedback_to_s3_lambda
-  export_dashboard_data_lambda    = module.lambda.export_dashboard_data_lambda
   get_bike_feedback_lambda        = module.lambda.get_bike_feedback_lambda
+  get_all_bookings_lambda         = module.lambda.get_all_bookings_lambda
+  get_all_bikes_lambda            = module.lambda.get_all_bikes_lambda
+  export_dashboard_data_lambda    = module.lambda.export_dashboard_data_lambda
   get_frontend_config_lambda      = module.lambda.get_frontend_config_lambda
 }
 

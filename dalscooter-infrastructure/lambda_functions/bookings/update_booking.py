@@ -29,6 +29,10 @@ def lambda_handler(event, context):
         print("ERROR: Environment variables for tables not set.")
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': 'Configuration error: Table names not set.'})
         }
     
@@ -54,6 +58,10 @@ def lambda_handler(event, context):
             print("ERROR: booking_id is missing from path parameters.")
             return {
                 'statusCode': 400,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': 'Missing booking_id in path parameters'})
             }
 
@@ -61,6 +69,10 @@ def lambda_handler(event, context):
             print("ERROR: Missing required fields for update (new_start_time, new_end_time).")
             return {
                 'statusCode': 400,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': 'Missing required fields: new_start_time, new_end_time'})
             }
         
@@ -71,6 +83,10 @@ def lambda_handler(event, context):
             if new_start_time >= new_end_time:
                 return {
                     'statusCode': 400,
+                    'headers': {
+                        'Access-Control-Allow-Origin': '*',
+                        'Content-Type': 'application/json'
+                    },
                     'body': json.dumps({'message': 'New start time must be before new end time'})
                 }
             
@@ -78,11 +94,19 @@ def lambda_handler(event, context):
             if new_start_time < current_utc_time - timedelta(minutes=5):
                 return {
                     'statusCode': 400,
+                    'headers': {
+                        'Access-Control-Allow-Origin': '*',
+                        'Content-Type': 'application/json'
+                    },
                     'body': json.dumps({'message': 'Cannot update booking to a past time.'})
                 }
         except ValueError:
             return {
                 'statusCode': 400,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': 'Invalid date/time format for new times. Use ISO 8601.'})
             }
 
@@ -93,12 +117,20 @@ def lambda_handler(event, context):
             if not booking:
                 return {
                     'statusCode': 404,
+                    'headers': {
+                        'Access-Control-Allow-Origin': '*',
+                        'Content-Type': 'application/json'
+                    },
                     'body': json.dumps({'message': 'Booking not found'})
                 }
             
             if booking.get('userId') != customer_id:
                 return {
                     'statusCode': 403,
+                    'headers': {
+                        'Access-Control-Allow-Origin': '*',
+                        'Content-Type': 'application/json'
+                    },
                     'body': json.dumps({'message': 'Access denied: You do not own this booking.'})
                 }
 
@@ -106,6 +138,10 @@ def lambda_handler(event, context):
             if current_status not in ['pending_approval', 'approved']:
                 return {
                     'statusCode': 409,
+                    'headers': {
+                        'Access-Control-Allow-Origin': '*',
+                        'Content-Type': 'application/json'
+                    },
                     'body': json.dumps({'message': f'Booking cannot be updated in {current_status} status.'})
                 }
             
@@ -131,6 +167,10 @@ def lambda_handler(event, context):
                 if (new_start_time < existing_end) and (new_end_time > existing_start):
                     return {
                         'statusCode': 409,
+                        'headers': {
+                            'Access-Control-Allow-Origin': '*',
+                            'Content-Type': 'application/json'
+                        },
                         'body': json.dumps({'message': 'New time slot overlaps with an existing booking for this bike.'})
                     }
 
@@ -149,7 +189,10 @@ def lambda_handler(event, context):
 
             return {
                 'statusCode': 200,
-                'headers': {'Content-Type': 'application/json'},
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({
                     'message': 'Booking updated successfully.',
                     'updatedBooking': bookings_table.get_item(Key={'bookingReferenceCode': booking_id}).get('Item')
@@ -160,6 +203,10 @@ def lambda_handler(event, context):
             print(traceback.format_exc())
             return {
                 'statusCode': 500,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': f'Error updating booking: {e.response["Error"]["Message"]}'})
             }
         except Exception as e:
@@ -167,18 +214,30 @@ def lambda_handler(event, context):
             print(traceback.format_exc())
             return {
                 'statusCode': 500,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': f'An unexpected error occurred: {str(e)}'})
             }
 
     except json.JSONDecodeError:
         return {
             'statusCode': 400,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': 'Invalid JSON in request body'})
         }
     except KeyError as e:
         print(f"KeyError: {e}")
         return {
             'statusCode': 400,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': f'Missing data in request or context: {str(e)}'})
         }
     except Exception as e:
@@ -186,5 +245,9 @@ def lambda_handler(event, context):
         print(traceback.format_exc())
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': f'An unexpected error occurred: {str(e)}'})
         }

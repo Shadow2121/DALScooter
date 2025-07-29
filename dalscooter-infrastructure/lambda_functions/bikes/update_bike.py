@@ -28,6 +28,10 @@ def lambda_handler(event, context):
         print(f"Authorization failed: User not in AdminGroup. Groups: {user_groups}")
         return {
             'statusCode': 403,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': 'Forbidden: Only Franchise Operators can add bikes.'})
         }
 
@@ -38,6 +42,10 @@ def lambda_handler(event, context):
         print("ERROR: Environment variable BIKES_TABLE_NAME not set.")
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': 'Configuration error: Table name not set.'})
         }
     
@@ -51,6 +59,10 @@ def lambda_handler(event, context):
             print("ERROR: bike_id is missing from path parameters.")
             return {
                 'statusCode': 400,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': 'Missing bike_id in path parameters'})
             }
 
@@ -88,6 +100,10 @@ def lambda_handler(event, context):
                 if rate_per_hour <= 0:
                     return {
                         'statusCode': 400,
+                        'headers': {
+                            'Access-Control-Allow-Origin': '*',
+                            'Content-Type': 'application/json'
+                        },
                         'body': json.dumps({'message': 'ratePerHour must be a positive number.'})
                     }
                 update_expression_parts.append("ratePerHour = :rph")
@@ -95,6 +111,10 @@ def lambda_handler(event, context):
             except Exception:
                 return {
                     'statusCode': 400,
+                    'headers': {
+                        'Access-Control-Allow-Origin': '*',
+                        'Content-Type': 'application/json'
+                    },
                     'body': json.dumps({'message': 'Invalid format for ratePerHour. Must be a number.'})
                 }
         if description is not None:
@@ -116,6 +136,10 @@ def lambda_handler(event, context):
         if not update_expression_parts:
             return {
                 'statusCode': 400,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': 'No valid fields provided for update.'})
             }
 
@@ -136,7 +160,10 @@ def lambda_handler(event, context):
 
             return {
                 'statusCode': 200,
-                'headers': {'Content-Type': 'application/json'},
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({
                     'message': 'Bike updated successfully',
                     'updatedBike': updated_item
@@ -146,17 +173,29 @@ def lambda_handler(event, context):
             if e.response['Error']['Code'] == 'ValidationException' and "The provided key element does not match the schema" in e.response['Error']['Message']:
                 return {
                     'statusCode': 404,
+                    'headers': {
+                        'Access-Control-Allow-Origin': '*',
+                        'Content-Type': 'application/json'
+                    },
                     'body': json.dumps({'message': 'Bike not found or invalid bikeId.'})
                 }
             print(f"ERROR: DynamoDB Client Error updating bike: {e.response['Error']['Code']} - {e.response['Error']['Message']}")
             print(traceback.format_exc())
             return {
                 'statusCode': 500,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': f'Error updating bike: {e.response["Error"]["Message"]}'})
             }
     except json.JSONDecodeError:
         return {
             'statusCode': 400,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': 'Invalid JSON in request body'})
         }
     except KeyError as e:
@@ -164,6 +203,10 @@ def lambda_handler(event, context):
         print(traceback.format_exc())
         return {
             'statusCode': 400,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': f'Missing data in request or context: {str(e)}'})
         }
     except Exception as e:
@@ -171,5 +214,9 @@ def lambda_handler(event, context):
         print(traceback.format_exc())
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': f'An unexpected error occurred: {str(e)}'})
         }

@@ -33,6 +33,10 @@ def lambda_handler(event, context):
         print("ERROR: Environment variables for tables or SQS queue not set.")
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': 'Configuration error: Table names or SQS queue URL not set.'})
         }
 
@@ -52,6 +56,10 @@ def lambda_handler(event, context):
             print("ERROR: User ID (sub) not found in Cognito claims.")
             return {
                 'statusCode': 401,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': 'Unauthorized: User ID not found in token.'})
             }
 
@@ -62,6 +70,10 @@ def lambda_handler(event, context):
         if not all([bike_id, start_time_str, end_time_str]):
             return {
                 'statusCode': 400,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': 'Missing required fields: bikeId, startTime, endTime'})
             }
 
@@ -72,6 +84,10 @@ def lambda_handler(event, context):
             if start_time >= end_time:
                 return {
                     'statusCode': 400,
+                    'headers': {
+                        'Access-Control-Allow-Origin': '*',
+                        'Content-Type': 'application/json'
+                    },
                     'body': json.dumps({'message': 'Start time must be before end time'})
                 }
             
@@ -79,11 +95,19 @@ def lambda_handler(event, context):
             if start_time < current_utc_time - timedelta(minutes=5):
                 return {
                     'statusCode': 400,
+                    'headers': {
+                        'Access-Control-Allow-Origin': '*',
+                        'Content-Type': 'application/json'
+                    },
                     'body': json.dumps({'message': 'Cannot book in the past'})
                 }
         except ValueError:
             return {
                 'statusCode': 400,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': 'Invalid date/time format. Use ISO 8601 (e.g., 2025-07-15T10:00:00.000Z).'})
             }
 
@@ -94,11 +118,19 @@ def lambda_handler(event, context):
             if not bike:
                 return {
                     'statusCode': 404,
+                    'headers': {
+                        'Access-Control-Allow-Origin': '*',
+                        'Content-Type': 'application/json'
+                    },
                     'body': json.dumps({'message': 'Bike not found'})
                 }
             if bike.get('status') != 'available':
                 return {
                     'statusCode': 409, # Conflict
+                    'headers': {
+                        'Access-Control-Allow-Origin': '*',
+                        'Content-Type': 'application/json'
+                    },
                     'body': json.dumps({'message': f'Bike is not available. Current status: {bike.get("status")}'})
                 }
         except ClientError as e:
@@ -106,6 +138,10 @@ def lambda_handler(event, context):
             print(traceback.format_exc())
             return {
                 'statusCode': 500,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': f'Error during initial bike availability check: {e.response["Error"]["Message"]}'})
             }
 
@@ -128,6 +164,10 @@ def lambda_handler(event, context):
                 if (start_time < existing_end) and (end_time > existing_start):
                     return {
                         'statusCode': 409, # Conflict
+                        'headers': {
+                            'Access-Control-Allow-Origin': '*',
+                            'Content-Type': 'application/json'
+                        },
                         'body': json.dumps({'message': 'Bike is already booked or pending approval for the requested time slot.'})
                     }
         except ClientError as e:
@@ -135,6 +175,10 @@ def lambda_handler(event, context):
             print(traceback.format_exc())
             return {
                 'statusCode': 500,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': f'Error during initial booking overlap check: {e.response["Error"]["Message"]}'})
             }
 
@@ -162,12 +206,19 @@ def lambda_handler(event, context):
             print(traceback.format_exc())
             return {
                 'statusCode': 500,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': f'Error sending booking request to queue: {e.response["Error"]["Message"]}'})
             }
 
         return {
             'statusCode': 202, # Accepted
-            'headers': {'Content-Type': 'application/json'},
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({
                 'message': 'Booking request submitted successfully. Processing in background.',
                 'bookingReferenceCode': booking_reference_code
@@ -177,6 +228,10 @@ def lambda_handler(event, context):
     except json.JSONDecodeError:
         return {
             'statusCode': 400,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': 'Invalid JSON in request body'})
         }
     except KeyError as e:
@@ -184,6 +239,10 @@ def lambda_handler(event, context):
         print(traceback.format_exc())
         return {
             'statusCode': 400,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': f'Missing data in request or context: {str(e)}'})
         }
     except Exception as e:
@@ -191,5 +250,9 @@ def lambda_handler(event, context):
         print(traceback.format_exc())
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': f'An unexpected error occurred: {str(e)}'})
         }

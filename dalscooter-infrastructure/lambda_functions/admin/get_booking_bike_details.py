@@ -12,6 +12,10 @@ def lambda_handler(event, context):
         print(f"Authorization failed: User not in AdminGroup. Groups: {user_groups}")
         return {
             'statusCode': 403,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': 'Forbidden: Only Franchise Operators can add bikes.'})
         }
     
@@ -22,6 +26,10 @@ def lambda_handler(event, context):
     if not bookings_table_name or not bikes_table_name:
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': 'Environment variables BOOKINGS_TABLE_NAME or BIKES_TABLE_NAME not set'})
         }
     
@@ -34,6 +42,10 @@ def lambda_handler(event, context):
         if not booking_reference_code:
             return {
                 'statusCode': 400,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': 'Missing booking_reference_code in path parameters'})
             }
 
@@ -46,6 +58,10 @@ def lambda_handler(event, context):
         if not booking:
             return {
                 'statusCode': 404,
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                },
                 'body': json.dumps({'message': 'Booking not found'})
             }
 
@@ -64,6 +80,7 @@ def lambda_handler(event, context):
         return {
             'statusCode': 200,
             'headers': {
+                'Access-Control-Allow-Origin': '*',
                 'Content-Type': 'application/json'
             },
             'body': json.dumps(response_payload, default=str)
@@ -71,11 +88,19 @@ def lambda_handler(event, context):
     except KeyError:
         return {
             'statusCode': 400,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': 'Path parameter booking_reference_code is missing'})
         }
     except Exception as e:
         print(f"Error getting booking and bike details: {e}")
         return {
             'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*',
+                'Content-Type': 'application/json'
+            },
             'body': json.dumps({'message': f'Could not retrieve details: {str(e)}'})
         }

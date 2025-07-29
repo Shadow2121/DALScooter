@@ -1,7 +1,7 @@
 import PropTypes from "prop-types";
 import { useNavigate } from "react-router-dom";
 import { Auth } from "aws-amplify";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import FeedbackTable from "./FeedbackTable";
 
 function Dashboard({ userType, onLogout }) {
@@ -9,6 +9,7 @@ function Dashboard({ userType, onLogout }) {
   const [isLoading, setIsLoading] = useState(true);
   const [adminStats, setAdminStats] = useState(null);
   const [statsLoading, setStatsLoading] = useState(false);
+  const [lookerStudioEmbedUrl, setLookerStudioEmbedUrl] = useState("");
 
   useEffect(() => {
     // Initial loading state
@@ -58,19 +59,30 @@ function Dashboard({ userType, onLogout }) {
     fetchAdminStats();
   }, [userType]);
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     try {
       await Auth.signOut();
       localStorage.removeItem("userInfo");
-      navigate("/");
+      if (onLogout) {
+        onLogout();
+      } else {
+        navigate("/");
+      }
     } catch (err) {
       console.error("Logout error:", err);
     }
-  };
+  }, [navigate, onLogout]);
 
-  // This URL will be generated after you create and share your Looker Studio report
-  // Format: https://lookerstudio.google.com/embed/reporting/YOUR_REPORT_ID/page/YOUR_PAGE_ID
-  const [lookerStudioEmbedUrl, setLookerStudioEmbedUrl] = useState("");
+  useEffect(() => {
+    console.log("Dashboard userType:", userType); // Keep this log for verification
+    // MODIFIED LINE: Check for 'Franchise' userType
+    if (userType === "Franchise") {
+      // Remove the call to fetchAdminStats since it's actually logout logic
+      setStatsLoading(false);
+    } else {
+      setStatsLoading(false); // No stats to load for non-admins
+    }
+  }, [userType]);
 
   useEffect(() => {
     // Fetch the configuration from our API
