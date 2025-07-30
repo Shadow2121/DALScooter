@@ -1,9 +1,10 @@
+// src/pages/AddBikePage.jsx
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import MessageBox from '../components/shared/MessageBox';
-import DynamicKeyValueInput from '../components/shared/DynamicKeyValueInput'; // Import the new component
+import DynamicKeyValueInput from '../components/shared/DynamicKeyValueInput';
 
 const AddBikePage = () => {
   const { isAuthenticated, isAdmin, isLoading: authLoading } = useAuth();
@@ -14,11 +15,15 @@ const AddBikePage = () => {
   const [ratePerHour, setRatePerHour] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState('available');
-  const [detailsArray, setDetailsArray] = useState([{ key: '', value: '' }]); // State for dynamic key-value pairs
+  // Initialized with one empty pair, ensuring 'value' is always an array
+  const [detailsArray, setDetailsArray] = useState([{ key: '', value: '' }]); 
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
+
+  // Predefined scooter types
+  const scooterTypes = ['Gyroscooter', 'eBikes', 'Segway'];
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -32,23 +37,19 @@ const AddBikePage = () => {
       return;
     }
 
-    // Convert detailsArray to a JSON object for the API
     const detailsObject = {};
-    let hasInvalidDetails = false;
     detailsArray.forEach(pair => {
-      if (pair.key.trim() !== '') { // Only include pairs with a non-empty key
+      if (pair.key.trim() !== '') {
         detailsObject[pair.key.trim()] = pair.value.trim();
       }
     });
 
-    // Check for duplicate keys (optional but good practice)
     const keys = detailsArray.map(pair => pair.key.trim()).filter(key => key !== '');
     if (new Set(keys).size !== keys.length) {
         setError("Duplicate keys found in Details. Please ensure all keys are unique.");
         setLoading(false);
         return;
     }
-
 
     try {
       const newBikeData = {
@@ -57,7 +58,7 @@ const AddBikePage = () => {
         ratePerHour: parseFloat(ratePerHour),
         description,
         status,
-        details: detailsObject, // Use the converted object
+        details: detailsObject,
       };
 
       await api.post('/bikes', newBikeData);
@@ -107,15 +108,19 @@ const AddBikePage = () => {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="model" className="block text-sm font-medium text-gray-700 mb-1">Model <span className="text-red-500">*</span></label>
-          <input
-            type="text"
+          <label htmlFor="model" className="block text-sm font-medium text-gray-700 mb-1">Scooter Type <span className="text-red-500">*</span></label>
+          <select
             id="model"
             value={model}
             onChange={(e) => setModel(e.target.value)}
             className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500"
             required
-          />
+          >
+            <option value="">Select a type</option>
+            {scooterTypes.map((type) => (
+              <option key={type} value={type}>{type}</option>
+            ))}
+          </select>
         </div>
         <div>
           <label htmlFor="location" className="block text-sm font-medium text-gray-700 mb-1">Location <span className="text-red-500">*</span></label>
@@ -167,11 +172,10 @@ const AddBikePage = () => {
           </select>
         </div>
 
-        {/* Replace textarea with DynamicKeyValueInput */}
         <DynamicKeyValueInput
           label="Details (Specifications)"
-          value={detailsArray}
-          onChange={setDetailsArray}
+          value={detailsArray} // Correctly passing detailsArray as 'value'
+          onChange={setDetailsArray} // Correctly passing setDetailsArray as 'onChange'
           placeholderKey="Key (e.g., maxSpeed)"
           placeholderValue="Value (e.g., 25 km/h)"
         />
