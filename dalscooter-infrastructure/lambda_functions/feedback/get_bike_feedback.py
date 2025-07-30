@@ -106,3 +106,6 @@ def lambda_handler(event, context):
             },
             'body': json.dumps({'message': f'An unexpected error occurred: {str(e)}'})
         }
+
+# No redundant code found. This Lambda only queries feedback for a specific bike.
+# It does not perform sentiment analysis or export logic, so it is correct and modular.

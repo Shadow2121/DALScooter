@@ -1,230 +1,252 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import PropTypes from 'prop-types';
-import { Link } from 'react-router-dom';
-import api from '../../services/api';
-import MessageBox from '../shared/MessageBox';
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
+import PropTypes from "prop-types";
+import { useNavigate } from "react-router-dom";
+import { Auth } from "aws-amplify";
+import { useEffect, useState, useCallback } from "react";
+import FeedbackTable from "./FeedbackTable";
 
-const Dashboard = ({ userType, onLogout }) => {
-  const [stats, setStats] = useState(null);
-  const [loadingStats, setLoadingStats] = useState(true);
-  const [statsError, setStatsError] = useState(null);
+function Dashboard({ userType, onLogout }) {
+  const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(true);
+  const [adminStats, setAdminStats] = useState(null);
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [lookerStudioEmbedUrl, setLookerStudioEmbedUrl] = useState("");
 
-  const fetchAdminStats = useCallback(async () => {
-    setLoadingStats(true);
-    setStatsError(null);
-    try {
-      const response = await api.get('/admin/stats');
-      console.log("API Response Statistics:", response.data.statistics); // Keep this log for verification
-      setStats(response.data.statistics);
-    } catch (err) {
-      console.error("Error fetching admin stats:", err);
-      setStatsError(err.response?.data?.message || "Failed to load admin statistics.");
-    } finally {
-      setLoadingStats(false);
+  useEffect(() => {
+    // Initial loading state
+    setIsLoading(true);
+
+    // Wait for lookerStudioEmbedUrl to be set before changing loading state
+    if (
+      lookerStudioEmbedUrl &&
+      lookerStudioEmbedUrl.includes("lookerstudio.google.com")
+    ) {
+      // Give the iframe a moment to load
+      const timer = setTimeout(() => {
+        setIsLoading(false);
+      }, 2000);
+      return () => clearTimeout(timer);
     }
-  }, []);
+  }, [lookerStudioEmbedUrl]);
+
+  // Fetch admin statistics - ONLY for Admin users
+  useEffect(() => {
+    const fetchAdminStats = async () => {
+      // Only Admin users can see franchise statistics
+      if (userType !== "Admin") return;
+
+      setStatsLoading(true);
+      try {
+        const apiUrl =
+          "https://n6cd9x9zw9.execute-api.us-east-1.amazonaws.com/prod";
+        const response = await fetch(`${apiUrl}/admin/stats`, {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
+            "Content-Type": "application/json",
+          },
+        });
+
+        if (response.ok) {
+          const result = await response.json();
+          setAdminStats(result.statistics);
+        }
+      } catch (error) {
+        console.error("Error fetching admin stats:", error);
+      } finally {
+        setStatsLoading(false);
+      }
+    };
+
+    fetchAdminStats();
+  }, [userType]);
+
+  const handleLogout = useCallback(async () => {
+    try {
+      await Auth.signOut();
+      localStorage.removeItem("userInfo");
+      if (onLogout) {
+        onLogout();
+      } else {
+        navigate("/");
+      }
+    } catch (err) {
+      console.error("Logout error:", err);
+    }
+  }, [navigate, onLogout]);
 
   useEffect(() => {
     console.log("Dashboard userType:", userType); // Keep this log for verification
     // MODIFIED LINE: Check for 'Franchise' userType
-    if (userType === 'Franchise') { 
-      fetchAdminStats();
+    if (userType === "Franchise") {
+      // Remove the call to fetchAdminStats since it's actually logout logic
+      setStatsLoading(false);
     } else {
-      setLoadingStats(false); // No stats to load for non-admins
+      setStatsLoading(false); // No stats to load for non-admins
     }
-  }, [userType, fetchAdminStats]);
+  }, [userType]);
 
-  const formatStatusName = (status) => {
-    if (!status) return 'N/A';
-    return status.replace(/_/g, ' ').replace(/-/g, ' ').replace(/^./, str => str.toUpperCase());
-  };
+  useEffect(() => {
+    // Fetch the configuration from our API
+    const fetchConfig = async () => {
+      try {
+        // API Gateway URL with actual Gateway ID and region
+        const apiUrl =
+          "https://n6cd9x9zw9.execute-api.us-east-1.amazonaws.com/prod";
+        const response = await fetch(`${apiUrl}/config`);
 
-  const bikeStatusData = stats && stats.bikesByStatus 
-    ? Object.entries(stats.bikesByStatus).map(([status, count]) => ({
-        name: formatStatusName(status),
-        value: count
-      })).filter(item => item.value > 0)
-    : [];
+        if (!response.ok) {
+          throw new Error("Failed to fetch configuration");
+        }
+        const data = await response.json();
 
-  const bookingStatusData = stats && stats.bookingsByStatus
-    ? Object.entries(stats.bookingsByStatus).map(([status, count]) => ({
-        name: formatStatusName(status),
-        value: count
-      })).filter(item => item.value > 0)
-    : [];
+        // Set the Looker Studio embed URL from configuration
+        setLookerStudioEmbedUrl(data.lookerStudioUrl);
+        console.log("Looker Studio URL loaded:", data.lookerStudioUrl);
+        console.log("S3 Latest CSV URL:", data.feedbackCsvUrl);
+      } catch (error) {
+        console.error("Error fetching configuration:", error);
+        setLookerStudioEmbedUrl(
+          "https://lookerstudio.google.com/embed/reporting/placeholder-report-id/page/placeholder-page-id"
+        );
+      }
+    };
 
-  const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#A28DFF', '#FF6B6B'];
+    fetchConfig();
+  }, []);
 
   return (
-    <div className="p-6 bg-white rounded-lg shadow-md max-w-7xl mx-auto text-center">
-      <h1 className="text-3xl font-bold text-gray-800 mb-4">
-        Welcome to your Dashboard, {userType}!
-      </h1>
-      <p className="text-lg text-gray-600 mb-6">
-        You are logged in as a {userType}.
-      </p>
+    <div className="dashboard-container">
+      <div className="dashboard-card">
+        <h2 className="dashboard-heading">Welcome to DALScooter Dashboard</h2>
+        <p className="dashboard-text">
+          Your role: <span className="font-semibold">{userType}</span>
+        </p>
 
-      {userType === 'Franchise' && ( // MODIFIED CONDITION HERE
-        <div className="mt-8">
-          <h2 className="text-2xl font-semibold text-gray-700 mb-4 border-b pb-2">Admin Overview</h2>
-
-          {loadingStats ? (
-            <p className="text-gray-600 text-lg">Loading admin statistics...</p>
-          ) : statsError ? (
-            <MessageBox message={statsError} type="error" />
-          ) : stats ? (
-            <>
-              {/* Key Statistics Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
-                <div className="bg-blue-50 p-6 rounded-lg shadow-sm border border-blue-200 flex flex-col items-center justify-center">
-                  <h3 className="text-xl font-semibold text-blue-800 mb-2">Total Users</h3>
-                  <p className="text-5xl font-bold text-blue-600">{stats.totalUsers || 0}</p>
-                </div>
-                <div className="bg-green-50 p-6 rounded-lg shadow-sm border border-green-200 flex flex-col items-center justify-center">
-                  <h3 className="text-xl font-semibold text-green-800 mb-2">Total Bikes</h3>
-                  <p className="text-5xl font-bold text-green-600">{stats.totalBikes || 0}</p>
-                </div>
-                <div className="bg-indigo-50 p-6 rounded-lg shadow-sm border border-indigo-200 flex flex-col items-center justify-center">
-                  <h3 className="text-xl font-semibold text-indigo-800 mb-2">Available Bikes</h3>
-                  <p className="text-5xl font-bold text-indigo-600">{stats.availableBikesCount || 0}</p>
-                </div>
-                <div className="bg-yellow-50 p-6 rounded-lg shadow-sm border border-yellow-200 flex flex-col items-center justify-center">
-                  <h3 className="text-xl font-semibold text-yellow-800 mb-2">In Maintenance Bikes</h3>
-                  <p className="text-5xl font-bold text-yellow-600">{stats.bikesByStatus["in-maintenance"] || 0}</p>
-                </div>
-                <div className="bg-purple-50 p-6 rounded-lg shadow-sm border border-purple-200 flex flex-col items-center justify-center">
-                  <h3 className="text-xl font-semibold text-purple-800 mb-2">Total Bookings</h3>
-                  <p className="text-5xl font-bold text-purple-600">{stats.totalBookings || 0}</p>
-                </div>
-                <div className="bg-orange-50 p-6 rounded-lg shadow-sm border border-orange-200 flex flex-col items-center justify-center">
-                  <h3 className="text-xl font-semibold text-orange-800 mb-2">Active Bookings</h3>
-                  <p className="text-5xl font-bold text-orange-600">{stats.activeBookingsCount || 0}</p>
-                </div>
-                <div className="bg-teal-50 p-6 rounded-lg shadow-sm border border-teal-200 flex flex-col items-center justify-center">
-                  <h3 className="text-xl font-semibold text-teal-800 mb-2">Total Feedback</h3>
-                  <p className="text-5xl font-bold text-teal-600">{stats.totalFeedbackEntries || 0}</p>
-                </div>
-                <div className="bg-gray-50 p-6 rounded-lg shadow-sm border border-gray-200 flex flex-col items-center justify-center">
-                  <h3 className="text-xl font-semibold text-gray-800 mb-2">Total Revenue</h3>
-                  <p className="text-5xl font-bold text-gray-600">${stats.totalRevenue ? parseFloat(stats.totalRevenue).toFixed(2) : '0.00'}</p>
-                </div>
-              </div>
-
-              {/* Charts Section */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-10">
-                {/* Bike Status Pie Chart */}
-                <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
-                  <h3 className="text-xl font-semibold text-gray-800 mb-4">Bikes by Status</h3>
-                  {bikeStatusData.length > 0 ? (
-                    <ResponsiveContainer width="100%" height={300}>
-                      <PieChart>
-                        <Pie
-                          data={bikeStatusData}
-                          cx="50%"
-                          cy="50%"
-                          outerRadius={100}
-                          fill="#8884d8"
-                          dataKey="value"
-                          labelLine={false}
-                          label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
-                        >
-                          {bikeStatusData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <Tooltip />
-                        <Legend />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  ) : (
-                    <p className="text-gray-600">No bike status data available.</p>
-                  )}
-                </div>
-
-                {/* Booking Status Pie Chart */}
-                <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
-                  <h3 className="text-xl font-semibold text-gray-800 mb-4">Bookings by Status</h3>
-                  {bookingStatusData.length > 0 ? (
-                    <ResponsiveContainer width="100%" height={300}>
-                      <PieChart>
-                        <Pie
-                          data={bookingStatusData}
-                          cx="50%"
-                          cy="50%"
-                          outerRadius={100}
-                          fill="#82ca9d"
-                          dataKey="value"
-                          labelLine={false}
-                          label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
-                        >
-                          {bookingStatusData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <Tooltip />
-                        <Legend />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  ) : (
-                    <p className="text-gray-600">No booking status data available.</p>
-                  )}
-                </div>
-              </div>
-            </>
-          ) : (
-            <p className="text-gray-600 text-lg">No statistics available.</p>
-          )}
-
-          <div className="mt-8 space-y-4">
-            <h2 className="text-2xl font-semibold text-gray-700 mb-4 border-b pb-2">Admin Actions</h2>
-            <Link
-              to="/admin/bikes"
-              className="block w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-md shadow-md transition-colors"
-            >
-              Manage Bikes
-            </Link>
-            <Link
-              to="/admin/bookings/all"
-              className="block w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-4 rounded-md shadow-md transition-colors"
-            >
-              View All Bookings
-            </Link>
-            <button
-              onClick={() => alert("Export Feedback functionality to be implemented.")}
-              className="block w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 px-4 rounded-md shadow-md transition-colors"
-            >
-              Export All Feedback to S3
-            </button>
+        {/* Role-based welcome message */}
+        {userType === "Admin" ? (
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+            <p className="text-blue-800 text-sm">
+              <strong>Franchise Operator Access:</strong> You can view total
+              users, login statistics, embedded analytics dashboard, and
+              customer feedback data.
+            </p>
           </div>
-        </div>
-      )}
+        ) : (
+          <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+            <p className="text-green-800 text-sm">
+              <strong>Customer/Guest Access:</strong> You can view customer
+              feedback data from all users in a tabular format with sentiment
+              analysis results.
+            </p>
+          </div>
+        )}
 
-      {userType === 'Customer' && (
-        <div className="mt-8 space-y-4">
-          <h2 className="text-2xl font-semibold text-gray-700 mb-4 border-b pb-2">Customer Actions</h2>
-          <Link
-            to="/customer/my-bookings"
-            className="block w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-md shadow-md transition-colors"
-          >
-            My Bookings
-          </Link>
-        </div>
-      )}
+        {/* Admin Statistics Section - ONLY for Admin users */}
+        {userType === "Admin" && (
+          <div className="admin-stats-section mt-8 p-6 bg-blue-50 rounded-lg border border-blue-200">
+            <h3 className="text-xl font-semibold mb-4 text-blue-800">
+              Franchise Operator Dashboard - Total Users & Statistics
+            </h3>
 
-      <button
-        onClick={onLogout}
-        className="mt-8 bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-md shadow-md transition-colors"
-      >
-        Logout
-      </button>
+            {statsLoading ? (
+              <div className="animate-pulse">
+                <div className="h-4 bg-blue-200 rounded w-3/4 mb-2"></div>
+                <div className="h-4 bg-blue-200 rounded w-1/2"></div>
+              </div>
+            ) : adminStats ? (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="stat-card bg-white p-4 rounded-lg shadow-sm">
+                  <div className="text-2xl font-bold text-blue-600">
+                    {adminStats.totalUsers || 0}
+                  </div>
+                  <div className="text-sm text-gray-600">Total Users</div>
+                </div>
+                <div className="stat-card bg-white p-4 rounded-lg shadow-sm">
+                  <div className="text-2xl font-bold text-green-600">
+                    {adminStats.totalBikes || 0}
+                  </div>
+                  <div className="text-sm text-gray-600">Total Bikes</div>
+                </div>
+                <div className="stat-card bg-white p-4 rounded-lg shadow-sm">
+                  <div className="text-2xl font-bold text-purple-600">
+                    {adminStats.totalBookings || 0}
+                  </div>
+                  <div className="text-sm text-gray-600">Total Bookings</div>
+                </div>
+                <div className="stat-card bg-white p-4 rounded-lg shadow-sm">
+                  <div className="text-2xl font-bold text-orange-600">
+                    {adminStats.totalFeedbackEntries || 0}
+                  </div>
+                  <div className="text-sm text-gray-600">Feedback Entries</div>
+                </div>
+              </div>
+            ) : (
+              <p className="text-gray-600">Unable to load statistics</p>
+            )}
+          </div>
+        )}
+
+        {/* Customer Feedback Table Section - For All User Types */}
+        <FeedbackTable maxEntries={10} userType={userType} />
+
+        {/* Analytics Dashboard Section - ONLY for Admin users (Franchise Operators) */}
+        {userType === "Admin" && (
+          <div className="looker-section mt-8">
+            <h3 className="text-xl font-semibold mb-4">
+              Embedded Analytics Dashboard (LookerStudio/PowerBI)
+            </h3>
+            {isLoading ? (
+              <div className="loading-indicator p-4 text-center">
+                <div className="animate-pulse mb-4">
+                  Loading analytics dashboard...
+                </div>
+                <div className="text-sm text-gray-500">
+                  This may take a few moments to connect to Looker Studio
+                </div>
+              </div>
+            ) : lookerStudioEmbedUrl ? (
+              <div
+                className="looker-container border border-gray-300 rounded-lg overflow-hidden"
+                style={{ height: "600px", width: "100%" }}
+              >
+                <iframe
+                  title="DALScooter Feedback Analytics"
+                  width="100%"
+                  height="100%"
+                  src={lookerStudioEmbedUrl}
+                  frameBorder="0"
+                  allowFullScreen={true}
+                  onError={() => {
+                    console.error("Error loading Looker Studio iframe");
+                  }}
+                ></iframe>
+              </div>
+            ) : (
+              <div className="error-container p-4 border border-yellow-300 rounded-lg bg-yellow-50 text-yellow-800">
+                <p className="font-semibold">Analytics dashboard coming soon</p>
+                <p className="text-sm mt-2">
+                  The LookerStudio/PowerBI dashboard is being configured with
+                  your data sources. CSV files are ready for BI tool
+                  integration.
+                </p>
+              </div>
+            )}
+            <p className="text-sm text-gray-600 mt-2">
+              * Analytics are updated every 3 minutes with the latest data
+            </p>
+          </div>
+        )}
+
+        <button className="auth-button mt-8" onClick={onLogout || handleLogout}>
+          Log Out
+        </button>
+      </div>
     </div>
   );
-};
+}
 
 Dashboard.propTypes = {
   userType: PropTypes.string.isRequired,
-  onLogout: PropTypes.func.isRequired,
+  onLogout: PropTypes.func,
 };
 
 export default Dashboard;

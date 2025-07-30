@@ -3,12 +3,12 @@
 
 output "auth_lambda_role_arn" {
   description = "ARN of Auth Lambda Role"
-  value = aws_iam_role.auth_lambda_exec_role.arn
+  value       = aws_iam_role.auth_lambda_exec_role.arn
 }
 
 output "ses_lambda_role_arn" {
   description = "ARN of SES Lambda Role"
-  value = aws_iam_role.ses_lambda_exec_role.arn
+  value       = aws_iam_role.ses_lambda_exec_role.arn
 }
 
 output "define_auth_challenge_arn" {
@@ -67,6 +67,11 @@ output "get_admin_stats_lambda" {
   value       = aws_lambda_function.get_admin_stats_lambda
 }
 
+output "export_dashboard_data_lambda" {
+  description = "The export_dashboard_data Lambda function object."
+  value       = aws_lambda_function.export_dashboard_data_lambda
+}
+
 output "reserve_booking_lambda" {
   description = "The reserve_booking Lambda function object."
   value       = aws_lambda_function.reserve_booking_lambda
@@ -117,6 +122,15 @@ output "get_bike_feedback_lambda" {
   value       = aws_lambda_function.get_bike_feedback_lambda
 }
 
+output "analyze_feedback_sentiment_lambda" {
+  description = "The Lambda function object for analyzing feedback sentiment using AWS Comprehend."
+  value       = aws_lambda_function.analyze_feedback_sentiment_lambda
+}
+
+output "get_frontend_config_lambda" {
+  description = "The Lambda function object for getting frontend configuration."
+  value       = aws_lambda_function.get_frontend_config_lambda
+}
 output "get_all_bookings_lambda" {
   description = "The Lambda function object for getting all bookings (Admin)."
   value       = aws_lambda_function.get_all_bookings_lambda

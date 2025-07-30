@@ -1,37 +1,46 @@
-import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider, useAuth } from './context/AuthContext';
-import { Amplify } from 'aws-amplify';
+import React from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import { Amplify } from "aws-amplify";
 // import aws_exports from './aws-exports';
 
 // Import your existing AuthHandler and Dashboard
-import AuthHandler from './components/auth/AuthHandler';
+import AuthHandler from "./components/auth/AuthHandler";
 
 // --- Page Components ---
-import HomePage from './pages/HomePage';
-import AuthPage from './pages/AuthPage'; 
-import MyBookingsPage from './pages/MyBookingsPage';
-import BikeManagementPage from './pages/BikeManagementPage';
-import AddBikePage from './pages/AddBikePage';
-import EditBikePage from './pages/EditBikePage';
-import AllBookingsPage from './pages/AllBookingsPage';
+import HomePage from "./pages/HomePage";
+import AuthPage from "./pages/AuthPage";
+import MyBookingsPage from "./pages/MyBookingsPage";
+import BikeManagementPage from "./pages/BikeManagementPage";
+import AddBikePage from "./pages/AddBikePage";
+import EditBikePage from "./pages/EditBikePage";
+import AllBookingsPage from "./pages/AllBookingsPage";
+import DemoDashboard from "./components/dashboard/DemoDashboard";
 
 // Global Navigation
-import Navbar from './components/layout/Navbar'; 
+import Navbar from "./components/layout/Navbar";
 
 // IMPORTANT: Keep this import if src/styles/App.css contains custom styles you want to apply.
 // If App.css is empty or only contained @tailwind directives, you can safely remove this line.
-import './styles/App.css'; 
+import "./styles/App.css";
 
 // Configure Amplify (only once per application lifecycle)
 // Amplify.configure(aws_exports);
 
 // Component to protect routes based on authentication and role
-const ProtectedRoute = ({ children, adminOnly = false, customerOnly = false }) => {
+const ProtectedRoute = ({
+  children,
+  adminOnly = false,
+  customerOnly = false,
+}) => {
   const { isAuthenticated, isAdmin, isCustomer, isLoading } = useAuth();
 
   if (isLoading) {
-    return <div className="flex justify-center items-center min-h-screen text-xl text-gray-700">Loading authentication...</div>;
+    return (
+      <div className="flex justify-center items-center min-h-screen text-xl text-gray-700">
+        Loading authentication...
+      </div>
+    );
   }
 
   if (!isAuthenticated) {
@@ -49,7 +58,6 @@ const ProtectedRoute = ({ children, adminOnly = false, customerOnly = false }) =
   return children;
 };
 
-
 function App() {
   return (
     <AuthProvider>
@@ -60,66 +68,82 @@ function App() {
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<HomePage />} />
-            
+
             {/* Auth Routes - AuthPage will render AuthHandler internally */}
             <Route path="/login" element={<AuthPage initialView="login" />} />
-            <Route path="/register" element={<AuthPage initialView="signup" />} />
+            <Route
+              path="/register"
+              element={<AuthPage initialView="signup" />}
+            />
             <Route path="/verify" element={<AuthPage initialView="verify" />} />
-            <Route path="/question" element={<AuthPage initialView="question" />} />
+            <Route
+              path="/question"
+              element={<AuthPage initialView="question" />}
+            />
             <Route path="/caesar" element={<AuthPage initialView="caesar" />} />
 
             {/* Dashboard Route - This is where authenticated users land */}
-            <Route 
-              path="/dashboard" 
+            <Route
+              path="/dashboard"
               element={
                 <ProtectedRoute>
                   <AuthPage initialView="dashboard" />
                 </ProtectedRoute>
-              } 
+              }
             />
 
             {/* Customer Protected Routes */}
-            <Route 
-              path="/customer/my-bookings" 
+            <Route
+              path="/customer/my-bookings"
               element={
                 <ProtectedRoute customerOnly={true}>
                   <MyBookingsPage />
                 </ProtectedRoute>
-              } 
+              }
             />
 
             {/* Admin Protected Routes */}
-            <Route 
-              path="/admin/bikes" 
+            <Route
+              path="/admin/bikes"
               element={
                 <ProtectedRoute adminOnly={true}>
                   <BikeManagementPage />
                 </ProtectedRoute>
-              } 
+              }
             />
-            <Route 
-              path="/admin/bikes/new" 
+            <Route
+              path="/admin/bikes/new"
               element={
                 <ProtectedRoute adminOnly={true}>
                   <AddBikePage />
                 </ProtectedRoute>
-              } 
+              }
             />
-            <Route 
-              path="/admin/bikes/:bikeId/edit" 
+            <Route
+              path="/admin/bikes/:bikeId/edit"
               element={
                 <ProtectedRoute adminOnly={true}>
                   <EditBikePage />
                 </ProtectedRoute>
-              } 
+              }
             />
-            <Route 
-              path="/admin/bookings/all" 
+            <Route
+              path="/admin/bookings/all"
               element={
                 <ProtectedRoute adminOnly={true}>
                   <AllBookingsPage />
                 </ProtectedRoute>
-              } 
+              }
+            />
+
+            <Route
+              path="/demo"
+              element={
+                <DemoDashboard
+                  userType="guest"
+                  onLogout={() => (window.location.href = "/")}
+                />
+              }
             />
 
             {/* Fallback for unknown routes */}
