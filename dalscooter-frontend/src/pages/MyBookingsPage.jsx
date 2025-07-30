@@ -9,7 +9,7 @@ const MyBookingsPage = () => {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [successMessage, setSuccessMessage] = useState(null); // New state for success messages
+  const [successMessage, setSuccessMessage] = useState(null);
   const [accessCodeModal, setAccessCodeModal] = useState({ show: false, code: '', error: '' });
   const [cancelConfirmationModal, setCancelConfirmationModal] = useState({ show: false, bookingRefCode: null, message: '' });
   const [updateBookingModal, setUpdateBookingModal] = useState({ show: false, bookingToUpdate: null });
@@ -17,7 +17,7 @@ const MyBookingsPage = () => {
   const fetchMyBookings = useCallback(async () => {
     setLoading(true);
     setError(null);
-    setSuccessMessage(null); // Clear success message on re-fetch
+    setSuccessMessage(null);
     try {
       const response = await api.get('/bookings/history');
       setBookings(response.data.bookings || []);
@@ -68,21 +68,20 @@ const MyBookingsPage = () => {
     if (!cancelConfirmationModal.bookingRefCode) return;
 
     setCancelConfirmationModal(prev => ({ ...prev, message: 'Cancelling...', show: true }));
-    setSuccessMessage(null); // Clear any previous success message
-    setError(null); // Clear any previous error message
+    setSuccessMessage(null);
+    setError(null);
 
     try {
       await api.delete(`/bookings/${cancelConfirmationModal.bookingRefCode}`);
       setCancelConfirmationModal({ show: false, bookingRefCode: null, message: '' });
-      setSuccessMessage("Booking cancelled successfully!"); // Set success message
-      fetchMyBookings(); // Refresh the list after cancellation
-      // Automatically clear success message after a few seconds
+      setSuccessMessage("Booking cancelled successfully!");
+      fetchMyBookings();
       setTimeout(() => setSuccessMessage(null), 3000); 
     } catch (err) {
       console.error("Error cancelling booking:", err);
-      setCancelConfirmationModal({ show: false, bookingRefCode: null, message: '' }); // Close modal even on error
-      setError(err.response?.data?.message || "Failed to cancel booking."); // Set error message
-      setTimeout(() => setError(null), 5000); // Clear error after a few seconds
+      setCancelConfirmationModal({ show: false, bookingRefCode: null, message: '' });
+      setError(err.response?.data?.message || "Failed to cancel booking.");
+      setTimeout(() => setError(null), 5000);
     }
   };
 
@@ -96,8 +95,8 @@ const MyBookingsPage = () => {
 
   const handleUpdateSuccess = () => {
     handleCloseUpdateModal();
-    setSuccessMessage("Booking updated successfully!"); // Set success message
-    fetchMyBookings(); // Refresh bookings after update
+    setSuccessMessage("Booking updated successfully!");
+    fetchMyBookings();
     setTimeout(() => setSuccessMessage(null), 3000);
   };
 
@@ -109,7 +108,6 @@ const MyBookingsPage = () => {
     );
   }
 
-  // Display error if not authenticated or not customer
   if (!isAuthenticated || !isCustomer) {
     return (
       <div className="p-6 bg-yellow-100 border border-yellow-400 text-yellow-700 rounded-md shadow-md text-center">
@@ -124,7 +122,6 @@ const MyBookingsPage = () => {
         <h1 className="text-3xl font-bold text-gray-800">My Bookings</h1>
       </div>
 
-      {/* Display general error/success messages at the top of the page */}
       {error && <MessageBox message={error} type="error" />}
       {successMessage && <MessageBox message={successMessage} type="success" />}
 
@@ -141,67 +138,93 @@ const MyBookingsPage = () => {
                 */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Start Time (UTC)</th>{/*
                 */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">End Time (UTC)</th>{/*
                 */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Status</th>{/*
-                */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Total Cost</th>{/*
+                */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Rate per Hour</th>{/* NEW HEADER
+                */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Total Cost</th>{/* NEW HEADER
                 */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Actions</th>{/*
               */}</tr>
             </thead>
             <tbody>
-              {bookings.map((booking) => (
-                <tr key={booking.bookingReferenceCode} className="hover:bg-gray-50 border-b last:border-b-0">
-                  <td className="py-3 px-4 text-sm text-gray-700">{booking.bookingReferenceCode || 'N/A'}</td>
-                  <td className="py-3 px-4 text-sm text-gray-700">{booking.bikeType || 'N/A'}</td>
-                  <td className="py-3 px-4 text-sm text-gray-700">{booking.location || 'N/A'}</td>
-                  <td className="py-3 px-4 text-sm text-gray-700">
-                    {booking.startTime ? new Date(booking.startTime).toLocaleString('en-US', dateTimeOptions) : 'N/A'}
-                  </td>
-                  <td className="py-3 px-4 text-sm text-gray-700">
-                    {booking.endTime ? new Date(booking.endTime).toLocaleString('en-US', dateTimeOptions) : 'N/A'}
-                  </td>
-                  <td className="py-3 px-4 text-sm">
-                    <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                      booking.status === 'active' ? 'bg-green-100 text-green-800' :
-                      booking.status === 'pending_approval' ? 'bg-yellow-100 text-yellow-800' :
-                      booking.status === 'completed' ? 'bg-blue-100 text-blue-800' :
-                      booking.status === 'cancelled' || booking.status === 'rejected' ? 'bg-red-100 text-red-800' :
-                      'bg-gray-100 text-gray-800'
-                    }`}>
-                      {formatStatusName(booking.status)}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 text-sm text-gray-700">
-                    ${booking.totalCost ? parseFloat(booking.totalCost).toFixed(2) : 'N/A'} 
-                  </td>
-                  <td className="py-3 px-4 text-sm space-x-2">{/* Added comment here */}
-                    {/* Get Access Code Button */}
-                    {(booking.status === 'approved' || booking.status === 'active') && (
-                      <button
-                        onClick={() => handleGetAccessCode(booking.bookingReferenceCode)}
-                        className="bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-bold py-1 px-2 rounded-md transition-colors"
-                      >
-                        Get Code
-                      </button>
-                    )}{/* Added comment here */}
-                    {/* Cancel Booking Button */}
-                    {(booking.status === 'pending_approval' || booking.status === 'approved') && (
-                      <button
-                        onClick={() => setCancelConfirmationModal({ show: true, bookingRefCode: booking.bookingReferenceCode, message: 'Are you sure you want to cancel this booking?' })}
-                        className="bg-red-500 hover:bg-red-600 text-white text-xs font-bold py-1 px-2 rounded-md transition-colors"
-                      >
-                        Cancel
-                      </button>
-                    )}{/* Added comment here */}
-                    {/* Update Booking Button */}
-                    {(booking.status === 'pending_approval' || booking.status === 'approved') && (
-                      <button
-                        onClick={() => handleOpenUpdateModal(booking)}
-                        className="bg-gray-500 hover:bg-gray-600 text-white text-xs font-bold py-1 px-2 rounded-md transition-colors"
-                      >
-                        Update
-                      </button>
-                    )}{/* Added comment here */}
-                  </td>
-                </tr>
-              ))}
+              {bookings.map((booking) => {
+                // Calculate duration and total cost
+                let durationInHours = 'N/A';
+                let totalCost = 'N/A';
+                if (booking.startTime && booking.endTime && booking.ratePerHour) {
+                  try {
+                    const start = new Date(booking.startTime);
+                    const end = new Date(booking.endTime);
+                    const durationMs = end.getTime() - start.getTime();
+                    if (durationMs > 0) {
+                      durationInHours = durationMs / (1000 * 60 * 60); // Convert milliseconds to hours
+                      totalCost = (durationInHours * parseFloat(booking.ratePerHour)).toFixed(2);
+                    } else {
+                      durationInHours = '0';
+                      totalCost = '0.00';
+                    }
+                  } catch (e) {
+                    console.error("Error calculating duration/cost for booking:", booking, e);
+                  }
+                }
+
+                return (
+                  <tr key={booking.bookingReferenceCode} className="hover:bg-gray-50 border-b last:border-b-0">
+                    <td className="py-3 px-4 text-sm text-gray-700">{booking.bookingReferenceCode || 'N/A'}</td>
+                    <td className="py-3 px-4 text-sm text-gray-700">{booking.bikeType || 'N/A'}</td>
+                    <td className="py-3 px-4 text-sm text-gray-700">{booking.location || 'N/A'}</td>
+                    <td className="py-3 px-4 text-sm text-gray-700">
+                      {booking.startTime ? new Date(booking.startTime).toLocaleString('en-US', dateTimeOptions) : 'N/A'}
+                    </td>
+                    <td className="py-3 px-4 text-sm text-gray-700">
+                      {booking.endTime ? new Date(booking.endTime).toLocaleString('en-US', dateTimeOptions) : 'N/A'}
+                    </td>
+                    <td className="py-3 px-4 text-sm">
+                      <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                        booking.status === 'active' ? 'bg-green-100 text-green-800' :
+                        booking.status === 'pending_approval' ? 'bg-yellow-100 text-yellow-800' :
+                        booking.status === 'completed' ? 'bg-blue-100 text-blue-800' :
+                        booking.status === 'cancelled' || booking.status === 'rejected' ? 'bg-red-100 text-red-800' :
+                        'bg-gray-100 text-gray-800'
+                      }`}>
+                        {formatStatusName(booking.status)}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-sm text-gray-700">
+                      ${booking.ratePerHour ? parseFloat(booking.ratePerHour).toFixed(2) : 'N/A'} {/* NEW COLUMN */}
+                    </td>
+                    <td className="py-3 px-4 text-sm text-gray-700">
+                      ${totalCost} {/* NEW COLUMN */}
+                    </td>
+                    <td className="py-3 px-4 text-sm space-x-2">{/* Added comment here */}
+                      {/* Get Access Code Button */}
+                      {(booking.status === 'approved' || booking.status === 'active') && (
+                        <button
+                          onClick={() => handleGetAccessCode(booking.bookingReferenceCode)}
+                          className="bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-bold py-1 px-2 rounded-md transition-colors"
+                        >
+                          Get Code
+                        </button>
+                      )}{/* Added comment here */}
+                      {/* Cancel Booking Button */}
+                      {(booking.status === 'pending_approval' || booking.status === 'approved') && (
+                        <button
+                          onClick={() => setCancelConfirmationModal({ show: true, bookingRefCode: booking.bookingReferenceCode, message: 'Are you sure you want to cancel this booking?' })}
+                          className="bg-red-500 hover:bg-red-600 text-white text-xs font-bold py-1 px-2 rounded-md transition-colors"
+                        >
+                          Cancel
+                        </button>
+                      )}{/* Added comment here */}
+                      {/* Update Booking Button */}
+                      {(booking.status === 'pending_approval' || booking.status === 'approved') && (
+                        <button
+                          onClick={() => handleOpenUpdateModal(booking)}
+                          className="bg-gray-500 hover:bg-gray-600 text-white text-xs font-bold py-1 px-2 rounded-md transition-colors"
+                        >
+                          Update
+                        </button>
+                      )}{/* Added comment here */}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

@@ -45,7 +45,7 @@ const AllBookingsPage = () => {
 
   const handleCloseModal = () => {
     setSelectedBookingRefCode(null);
-    // fetchAllBookings(); 
+    // fetchAllBookings(); // Optionally re-fetch if you expect changes from modal interaction
   };
 
   const dateTimeOptions = { 
@@ -94,7 +94,6 @@ const AllBookingsPage = () => {
         <div className="overflow-x-auto">
           <table className="min-w-full bg-white border border-gray-200 rounded-lg">
             <thead className="bg-gray-100">
-              {/* Removed whitespace using comments to fix hydration error */}
               <tr>{/*
                 */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Booking Ref Code</th>{/*
                 */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">User ID</th>{/*
@@ -103,44 +102,70 @@ const AllBookingsPage = () => {
                 */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Start Time (UTC)</th>{/*
                 */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">End Time (UTC)</th>{/*
                 */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Status</th>{/*
-                */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Total Cost</th>{/*
+                */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Rate per Hour</th>{/* NEW HEADER
+                */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Total Cost</th>{/* NEW HEADER
                 */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Access Code</th>{/*
               */}</tr>
             </thead>
             <tbody>
-              {bookings.map((booking) => (
-                <tr 
-                  key={booking.bookingReferenceCode} 
-                  className="hover:bg-gray-50 border-b last:border-b-0 cursor-pointer" 
-                  onClick={() => handleRowClick(booking.bookingReferenceCode)} 
-                >{/*
-                  */}<td className="py-3 px-4 text-sm text-gray-700">{booking.bookingReferenceCode || 'N/A'}</td>{/*
-                  */}<td className="py-3 px-4 text-sm text-gray-700">{booking.userId || 'N/A'}</td>{/*
-                  */}<td className="py-3 px-4 text-sm text-gray-700">{booking.bikeId || 'N/A'}</td>{/*
-                  */}<td className="py-3 px-4 text-sm text-gray-700">{booking.bikeType || 'N/A'}</td>{/*
-                  */}<td className="py-3 px-4 text-sm text-gray-700">
-                    {booking.startTime ? new Date(booking.startTime).toLocaleString('en-US', dateTimeOptions) : 'N/A'}
-                  </td>{/*
-                  */}<td className="py-3 px-4 text-sm text-gray-700">
-                    {booking.endTime ? new Date(booking.endTime).toLocaleString('en-US', dateTimeOptions) : 'N/A'}
-                  </td>{/*
-                  */}<td className="py-3 px-4 text-sm">
-                    <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                      booking.status === 'active' ? 'bg-green-100 text-green-800' :
-                      booking.status === 'pending_approval' ? 'bg-yellow-100 text-yellow-800' :
-                      booking.status === 'completed' ? 'bg-blue-100 text-blue-800' :
-                      booking.status === 'cancelled' || booking.status === 'rejected' ? 'bg-red-100 text-red-800' :
-                      'bg-gray-100 text-gray-800'
-                    }`}>
-                      {formatStatusName(booking.status)}
-                    </span>
-                  </td>{/*
-                  */}<td className="py-3 px-4 text-sm text-gray-700">
-                    ${booking.totalCost ? parseFloat(booking.totalCost).toFixed(2) : 'N/A'} 
-                  </td>{/*
-                  */}<td className="py-3 px-4 text-sm text-gray-700">{booking.accessCode || 'N/A'}</td>{/*
-                */}</tr>
-              ))}
+              {bookings.map((booking) => {
+                // Calculate duration and total cost
+                let durationInHours = 'N/A';
+                let totalCost = 'N/A';
+                if (booking.startTime && booking.endTime && booking.ratePerHour) {
+                  try {
+                    const start = new Date(booking.startTime);
+                    const end = new Date(booking.endTime);
+                    const durationMs = end.getTime() - start.getTime();
+                    if (durationMs > 0) {
+                      durationInHours = durationMs / (1000 * 60 * 60); // Convert milliseconds to hours
+                      totalCost = (durationInHours * parseFloat(booking.ratePerHour)).toFixed(2);
+                    } else {
+                      durationInHours = '0';
+                      totalCost = '0.00';
+                    }
+                  } catch (e) {
+                    console.error("Error calculating duration/cost for booking:", booking, e);
+                  }
+                }
+
+                return (
+                  <tr 
+                    key={booking.bookingReferenceCode} 
+                    className="hover:bg-gray-50 border-b last:border-b-0 cursor-pointer" 
+                    onClick={() => handleRowClick(booking.bookingReferenceCode)} 
+                  >{/*
+                    */}<td className="py-3 px-4 text-sm text-gray-700">{booking.bookingReferenceCode || 'N/A'}</td>{/*
+                    */}<td className="py-3 px-4 text-sm text-gray-700">{booking.userId || 'N/A'}</td>{/*
+                    */}<td className="py-3 px-4 text-sm text-gray-700">{booking.bikeId || 'N/A'}</td>{/*
+                    */}<td className="py-3 px-4 text-sm text-gray-700">{booking.bikeType || 'N/A'}</td>{/*
+                    */}<td className="py-3 px-4 text-sm text-gray-700">
+                      {booking.startTime ? new Date(booking.startTime).toLocaleString('en-US', dateTimeOptions) : 'N/A'}
+                    </td>{/*
+                    */}<td className="py-3 px-4 text-sm text-gray-700">
+                      {booking.endTime ? new Date(booking.endTime).toLocaleString('en-US', dateTimeOptions) : 'N/A'}
+                    </td>{/*
+                    */}<td className="py-3 px-4 text-sm">
+                      <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                        booking.status === 'active' ? 'bg-green-100 text-green-800' :
+                        booking.status === 'pending_approval' ? 'bg-yellow-100 text-yellow-800' :
+                        booking.status === 'completed' ? 'bg-blue-100 text-blue-800' :
+                        booking.status === 'cancelled' || booking.status === 'rejected' ? 'bg-red-100 text-red-800' :
+                        'bg-gray-100 text-gray-800'
+                      }`}>
+                        {formatStatusName(booking.status)}
+                      </span>
+                    </td>{/*
+                    */}<td className="py-3 px-4 text-sm text-gray-700">
+                      ${booking.ratePerHour ? parseFloat(booking.ratePerHour).toFixed(2) : 'N/A'} {/* NEW COLUMN */}
+                    </td>{/*
+                    */}<td className="py-3 px-4 text-sm text-gray-700">
+                      ${totalCost} {/* NEW COLUMN */}
+                    </td>{/*
+                    */}<td className="py-3 px-4 text-sm text-gray-700">{booking.accessCode || 'N/A'}</td>{/*
+                  */}</tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
