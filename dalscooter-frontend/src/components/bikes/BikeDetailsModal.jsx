@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import api from '../../services/api';
+import MessageBox from '../shared/MessageBox';
 import { useAuth } from '../../context/AuthContext';
-// Removed import styles from '../../styles/css/BikeDetailsModal.module.css'; // This line should be removed
 
 const BikeDetailsModal = ({ bike, onClose }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isCustomer } = useAuth();
   const [feedback, setFeedback] = useState([]);
   const [loadingFeedback, setLoadingFeedback] = useState(true);
   const [feedbackError, setFeedbackError] = useState(null);
+  const [sentimentSummary, setSentimentSummary] = useState(null);
+  const [mostPopularSentiment, setMostPopularSentiment] = useState(null);
 
   const [newRating, setNewRating] = useState(5);
   const [newComment, setNewComment] = useState('');
@@ -23,6 +25,8 @@ const BikeDetailsModal = ({ bike, onClose }) => {
       try {
         const response = await api.get(`/feedback/${bike.bikeId}`);
         setFeedback(response.data.feedback);
+        setSentimentSummary(response.data.sentimentSummary);
+        setMostPopularSentiment(response.data.mostPopularSentiment);
       } catch (err) {
         console.error("Error fetching feedback:", err);
         setFeedbackError("Failed to load feedback. Please try again.");
@@ -59,15 +63,41 @@ const BikeDetailsModal = ({ bike, onClose }) => {
       setNewComment('');
       const response = await api.get(`/feedback/${bike.bikeId}`);
       setFeedback(response.data.feedback);
+      setSentimentSummary(response.data.sentimentSummary);
+      setMostPopularSentiment(response.data.mostPopularSentiment);
+      setTimeout(() => setSubmitFeedbackSuccess(null), 3000);
     } catch (err) {
       console.error("Error submitting feedback:", err);
       setSubmitFeedbackError(err.response?.data?.message || "Failed to submit feedback. Please try again.");
+      setTimeout(() => setSubmitFeedbackError(null), 5000);
     } finally {
       setSubmittingFeedback(false);
     }
   };
 
+  const dateTimeOptions = { 
+    year: 'numeric', 
+    month: '2-digit', 
+    day: '2-digit', 
+    hour: '2-digit', 
+    minute: '2-digit', 
+    hour12: false,
+    timeZone: 'UTC'
+  };
+
+  const formatStatusName = (status) => {
+    if (!status) return 'N/A';
+    return status.replace(/_/g, ' ').replace(/-/g, ' ').replace(/^./, str => str.toUpperCase());
+  };
+
   if (!bike) return null;
+
+  // Calculate percentage for the most popular sentiment
+  const totalFeedbackCount = feedback.length;
+  const mostPopularSentimentPercentage = 
+    (mostPopularSentiment && sentimentSummary && totalFeedbackCount > 0)
+      ? ((sentimentSummary[mostPopularSentiment] / totalFeedbackCount) * 100).toFixed(0)
+      : 0;
 
   return (
     <div className="fixed inset-0 bg-gray-600 bg-opacity-75 flex justify-center items-center z-50 p-4">
@@ -75,6 +105,7 @@ const BikeDetailsModal = ({ bike, onClose }) => {
         <button
           onClick={onClose}
           className="absolute top-3 right-3 text-gray-500 hover:text-gray-700 text-3xl font-bold rounded-full w-10 h-10 flex items-center justify-center"
+          aria-label="Close"
         >
           &times;
         </button>
@@ -102,7 +133,7 @@ const BikeDetailsModal = ({ bike, onClose }) => {
             <h3 className="text-xl font-semibold text-gray-800 mb-2">Specifications</h3>
             <ul className="list-disc list-inside text-gray-700">
               {Object.entries(bike.details).map(([key, value]) => (
-                <li key={key}><strong>{key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}:</strong> {value}</li>
+                <li key={key}><strong>{formatStatusName(key)}:</strong> {value}</li>
               ))}
             </ul>
           </div>
@@ -110,6 +141,24 @@ const BikeDetailsModal = ({ bike, onClose }) => {
 
         <div className="mt-6 border-t pt-6">
           <h3 className="text-2xl font-bold text-gray-900 mb-4">Customer Feedback</h3>
+
+          {/* Display Most Popular Sentiment and Percentage */}
+          {mostPopularSentiment && totalFeedbackCount > 0 && (
+            <div className="mb-4 p-3 bg-blue-50 rounded-lg border border-blue-200 text-blue-800">
+              <p className="text-lg font-semibold">
+                Overall Sentiment: 
+                <span className={`ml-2 font-bold ${
+                  mostPopularSentiment === 'POSITIVE' ? 'text-green-700' :
+                  mostPopularSentiment === 'NEGATIVE' ? 'text-red-700' :
+                  'text-gray-700'
+                }`}>
+                  {formatStatusName(mostPopularSentiment)} ({mostPopularSentimentPercentage}%)
+                </span>
+              </p>
+            </div>
+          )}
+          {/* End Display Most Popular Sentiment */}
+
           {loadingFeedback ? (
             <p className="text-gray-600">Loading feedback...</p>
           ) : feedbackError ? (
@@ -122,22 +171,35 @@ const BikeDetailsModal = ({ bike, onClose }) => {
                 <div key={item.feedbackId} className="bg-gray-50 p-4 rounded-lg shadow-sm border border-gray-200">
                   <div className="flex justify-between items-center mb-2">
                     <p className="font-semibold text-gray-800">Rating: {item.rating} / 5</p>
-                    <p className="text-sm text-gray-500">{new Date(item.timestamp).toLocaleDateString()}</p>
+                    <p className="text-sm text-gray-500">{new Date(item.timestamp).toLocaleDateString('en-US', dateTimeOptions)}</p>
                   </div>
                   <p className="text-gray-700 italic">"{item.comment}"</p>
-                  <p className="text-sm text-gray-600 mt-2">By User: {item.userName ? item.userName : 'Anonymous'}</p>
+                  <p className="text-sm text-gray-600 mt-2">By: {item.userName || (item.userId ? item.userId.substring(0, 8) + '...' : 'Anonymous')}</p>
+                  {/* Removed individual sentiment display */}
+                  {/* {item.sentiment && (
+                    <p className="text-sm mt-1">
+                      Sentiment: 
+                      <span className={`ml-1 font-semibold ${
+                        item.sentiment === 'POSITIVE' ? 'text-green-600' :
+                        item.sentiment === 'NEGATIVE' ? 'text-red-600' :
+                        'text-gray-600'
+                      }`}>
+                        {formatStatusName(item.sentiment)}
+                      </span>
+                    </p>
+                  )} */}
                 </div>
               ))}
             </div>
           )}
         </div>
 
-        {/* Feedback Submission Form (only for authenticated users) */}
-        {isAuthenticated && (
+        {/* Feedback Submission Form (only for authenticated CUSTOMER users) */}
+        {isAuthenticated && isCustomer && (
           <div className="mt-8 border-t pt-6">
             <h3 className="text-2xl font-bold text-gray-900 mb-4">Submit Your Feedback</h3>
-            {submitFeedbackError && <p className="text-red-500 mb-4">{submitFeedbackError}</p>}
-            {submitFeedbackSuccess && <p className="text-green-500 mb-4">{submitFeedbackSuccess}</p>}
+            {submitFeedbackError && <MessageBox message={submitFeedbackError} type="error" />}
+            {submitFeedbackSuccess && <MessageBox message={submitFeedbackSuccess} type="success" />}
             <form onSubmit={handleSubmitFeedback} className="space-y-4">
               <div>
                 <label htmlFor="rating" className="block text-sm font-medium text-gray-700">Rating (1-5)</label>

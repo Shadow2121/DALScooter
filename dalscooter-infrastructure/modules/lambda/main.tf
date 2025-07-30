@@ -49,7 +49,10 @@ resource "aws_iam_role_policy" "auth_lambda_policy" {
       },
       {
         Effect   = "Allow"
-        Action   = "cognito-idp:AdminAddUserToGroup"
+        Action   = [
+          "cognito-idp:AdminAddUserToGroup",
+          "cognito-idp:AdminGetUser"
+        ]
         Resource = var.user_pool_arn
       },
       {

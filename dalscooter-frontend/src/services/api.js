@@ -2,7 +2,7 @@
 import axios from 'axios';
 
 // IMPORTANT: Your actual API Gateway base URL
-const API_BASE_URL = 'https://70t7fg2jz8.execute-api.us-east-1.amazonaws.com/prod'; 
+const API_BASE_URL = 'https://um72zxzx6j.execute-api.us-east-1.amazonaws.com/prod'; 
 
 const api = axios.create({
   baseURL: API_BASE_URL,
