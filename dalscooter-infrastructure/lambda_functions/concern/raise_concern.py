@@ -11,8 +11,9 @@ cognito = boto3.client('cognito-idp')
 
 def lambda_handler(event, context):
     try:
-        booking_code = event.get("booking_code")
-        concern = event.get("concern")
+        body = json.loads(event.get('body', '{}'))
+        booking_code = body.get("booking_code")
+        concern = body.get("concern")
 
         if not booking_code or not concern:
             return {
