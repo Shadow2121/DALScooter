@@ -4,8 +4,8 @@ import { Amplify } from "aws-amplify";
 export const amplifyConfig = {
   Auth: {
     region: 'us-east-1',
-    userPoolId: 'us-east-1_Iw5Y1kImb', // Replace with terraform output user_pool_id
-    userPoolWebClientId: '16j6en75mefmgri1up69vdqtt1', // Replace with terraform output client_id
+    userPoolId: 'us-east-1_S80HY1rYa', // Replace with terraform output user_pool_id
+    userPoolWebClientId: '1j6uqsg4oj2h2gooa2h3nljk8k', // Replace with terraform output client_id
     authenticationFlowType: 'CUSTOM_AUTH'
   }
 };
