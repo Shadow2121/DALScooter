@@ -13,4 +13,4 @@ def lambda_handler(event, context):
         return response['Items']
         
     except Exception as e:
-        print(f"Error occured during lambda execution: ${e}")
+        print(f"Error occured during lambda execution: {e}")

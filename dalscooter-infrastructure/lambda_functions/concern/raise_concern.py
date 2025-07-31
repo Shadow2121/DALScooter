@@ -10,11 +10,11 @@ cognito = boto3.client('cognito-idp')
 
 def lambda_handler(event, context):
     try:
-        booking_code = event.get(booking_code)
-        concern = event.get(concern)
+        booking_code = event.get("booking_code")
+        concern = event.get("concern")
         # Get all the Franchise users and select one randomly.
-        user_pool_id = os.environ("URER_POOL_ID")
-        admin_user_group = os.environ("FRANCHISE_USER_GROUP_NAME", "AdminGroup")
+        user_pool_id = os.environ["USER_POOL_ID"]
+        admin_user_group = os.environ["FRANCHISE_USER_GROUP_NAME"]
         random_franchise_user = get_random_franchise_user(user_pool_id, admin_user_group)
         assigned_to = random_franchise_user['Username']
 
@@ -37,7 +37,7 @@ def lambda_handler(event, context):
         }
 
     except Exception as e:
-        print(f"Error occured during lambda execution: ${e}")
+        print(f"Error occured during lambda execution: {e}")
 
 def get_random_franchise_user(user_pool_id, group_name):
     users = []

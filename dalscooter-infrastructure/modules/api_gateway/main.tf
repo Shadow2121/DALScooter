@@ -1283,6 +1283,9 @@ resource "aws_api_gateway_deployment" "dals_api_deployment" {
     aws_api_gateway_integration.get_bike_feedback_integration,
     aws_api_gateway_integration.get_all_bookings_integration,
     aws_api_gateway_integration.get_all_bikes_integration,
+    aws_api_gateway_integration.raise_concern_integration,
+    aws_api_gateway_integration.get_all_concerns_integration,
+    aws_api_gateway_integration.resolve_concern_integration,
 
     # CORS integrations added below
     aws_api_gateway_integration.options_integration_bikes,
@@ -1338,6 +1341,12 @@ resource "aws_api_gateway_deployment" "dals_api_deployment" {
       aws_api_gateway_integration.get_all_bookings_integration,
       aws_api_gateway_method.get_all_bikes_get_method,
       aws_api_gateway_integration.get_all_bikes_integration,
+      aws_api_gateway_integration.raise_concern_integration,
+      aws_api_gateway_method.raise_concern_post_method,
+      aws_api_gateway_integration.get_all_concerns_integration,
+      aws_api_gateway_method.get_all_concerns_get_method,
+      aws_api_gateway_integration.resolve_concern_integration,
+      aws_api_gateway_method.resolve_concern_post_method,
 
       # Include OPTIONS methods in triggers to force redeployment when CORS changes
       aws_api_gateway_method.options_method_bikes,
@@ -1397,7 +1406,7 @@ resource "aws_lambda_permission" "raise_concern_api_gateway_permission" {
   source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/POST/concern"
 }
 
-# /admin/concern resource
+# /admin/concerns resource
 resource "aws_api_gateway_resource" "admin_concern_resource" {
   rest_api_id = aws_api_gateway_rest_api.dals_api.id
   parent_id   = aws_api_gateway_resource.admin_resource.id
@@ -1428,10 +1437,10 @@ resource "aws_lambda_permission" "get_all_concerns_api_gateway_permission" {
   action        = "lambda:InvokeFunction"
   function_name = var.get_all_concerns_lambda.function_name
   principal     = "apigateway.amazonaws.com"
-  source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/GET/admin/concern"
+  source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/GET/admin/concerns"
 }
 
-# /admin/concern/resolve resource
+# /admin/concerns/resolve resource
 resource "aws_api_gateway_resource" "admin_concern_resolve_resource" {
   rest_api_id = aws_api_gateway_rest_api.dals_api.id
   parent_id   = aws_api_gateway_resource.admin_concern_resource.id
@@ -1462,7 +1471,7 @@ resource "aws_lambda_permission" "resolve_concern_api_gateway_permission" {
   action        = "lambda:InvokeFunction"
   function_name = var.resolve_concern_lambda.function_name
   principal     = "apigateway.amazonaws.com"
-  source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/POST/admin/concern/resolve"
+  source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/POST/admin/concerns/resolve"
 }
 
 # API Gateway Stage (EXISTING)
