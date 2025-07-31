@@ -1,6 +1,7 @@
 import boto3
 import random
 import os
+import json
 from datetime import datetime
 
 #DynamoDB to audit
@@ -12,32 +13,46 @@ def lambda_handler(event, context):
     try:
         booking_code = event.get("booking_code")
         concern = event.get("concern")
-        # Get all the Franchise users and select one randomly.
+
+        if not booking_code or not concern:
+            return {
+                'statusCode': 400,
+                'body': json.dumps({'message': 'Missing booking_code or concern'}),
+                'headers': {'Content-Type': 'application/json'}
+            }
+
+        # Get random franchise user
         user_pool_id = os.environ["USER_POOL_ID"]
         admin_user_group = os.environ["FRANCHISE_USER_GROUP_NAME"]
         random_franchise_user = get_random_franchise_user(user_pool_id, admin_user_group)
         assigned_to = random_franchise_user['Username']
 
-        #Logging to DynamoDB
+        # Log to DynamoDB
         table = dynamodb.Table("CustomerConcerns")
         table.put_item(
             Item={
-                'bookingCode' : booking_code,
-                'timestamp': datetime.now(),
-                'concern' : concern,
-                'status' : "OPEN",
-                'assigned_to' : assigned_to
+                'bookingCode': booking_code,
+                'timestamp': datetime.utcnow().isoformat(),
+                'concern': concern,
+                'status': "OPEN",
+                'assigned_to': assigned_to
             }
         )
 
-        #Send OK response.
+        # Return success response
         return {
             'statusCode': 200,
-            'body': 'Concern submitted successfully'
+            'body': json.dumps({'message': 'Concern submitted successfully'}),
+            'headers': {'Content-Type': 'application/json'}
         }
 
     except Exception as e:
-        print(f"Error occured during lambda execution: {e}")
+        print(f"Error occurred during lambda execution: {e}")
+        return {
+            'statusCode': 500,
+            'body': json.dumps({'message': 'Internal server error'}),
+            'headers': {'Content-Type': 'application/json'}
+        }
 
 def get_random_franchise_user(user_pool_id, group_name):
     users = []
@@ -61,5 +76,4 @@ def get_random_franchise_user(user_pool_id, group_name):
 
     if not users:
         raise Exception("No users found in the group.")
-    else:
-        return random.choice(users)
+    return random.choice(users)
