@@ -69,3 +69,19 @@ variable "desired_task_count" {
   type        = number
   default     = 1
 }
+
+# Environment Variables for Runtime Configuration
+variable "cognito_user_pool_id" {
+  description = "The Cognito User Pool ID to be injected as environment variable."
+  type        = string
+}
+
+variable "cognito_client_id" {
+  description = "The Cognito User Pool Client ID to be injected as environment variable."
+  type        = string
+}
+
+variable "api_gateway_url" {
+  description = "The API Gateway invoke URL to be injected as environment variable."
+  type        = string
+}

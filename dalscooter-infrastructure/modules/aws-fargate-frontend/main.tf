@@ -258,12 +258,24 @@ resource "aws_ecs_task_definition" "app_task" {
           "awslogs-stream-prefix" = "ecs"
         }
       }
-      # environment = [ # Example for environment variables
-      #   {
-      #     name  = "REACT_APP_API_URL"
-      #     value = "http://your-backend-api.com"
-      #   }
-      # ]
+      environment = [
+        {
+          name  = "AWS_REGION"
+          value = var.aws_region
+        },
+        {
+          name  = "COGNITO_USER_POOL_ID"
+          value = var.cognito_user_pool_id
+        },
+        {
+          name  = "COGNITO_CLIENT_ID"
+          value = var.cognito_client_id
+        },
+        {
+          name  = "API_GATEWAY_URL"
+          value = var.api_gateway_url
+        }
+      ]
     }
   ])
 
