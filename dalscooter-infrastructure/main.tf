@@ -39,6 +39,7 @@ module "lambda" {
   bookings_table_name       = module.dynamodb.bookings_table_name
   feedback_table_arn        = module.dynamodb.feedback_table_arn
   feedback_table_name       = module.dynamodb.feedback_table_name
+  concern_table_arn         = module.dynamodb.concern_table_arn
 
   # Pass SQS queue ARN to Lambda module for permissions and triggers
   booking_requests_queue_arn  = module.sns_sqs.booking_requests_queue_arn
@@ -70,6 +71,9 @@ module "api_gateway" {
   get_all_bikes_lambda            = module.lambda.get_all_bikes_lambda
   export_dashboard_data_lambda    = module.lambda.export_dashboard_data_lambda
   get_frontend_config_lambda      = module.lambda.get_frontend_config_lambda
+  get_all_concerns_lambda         = module.lambda.get_all_concerns_lambda
+  raise_concern_lambda            = module.lambda.raise_concern_lambda
+  resolve_concern_lambda          = module.lambda.resolve_concern_lambda
 }
 
 module "s3" {

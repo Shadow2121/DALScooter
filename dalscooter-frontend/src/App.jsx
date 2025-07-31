@@ -15,7 +15,6 @@ import BikeManagementPage from "./pages/BikeManagementPage";
 import AddBikePage from "./pages/AddBikePage";
 import EditBikePage from "./pages/EditBikePage";
 import AllBookingsPage from "./pages/AllBookingsPage";
-import DemoDashboard from "./components/dashboard/DemoDashboard";
 
 // Global Navigation
 import Navbar from "./components/layout/Navbar";
@@ -133,16 +132,6 @@ function App() {
                 <ProtectedRoute adminOnly={true}>
                   <AllBookingsPage />
                 </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/demo"
-              element={
-                <DemoDashboard
-                  userType="guest"
-                  onLogout={() => (window.location.href = "/")}
-                />
               }
             />
 
