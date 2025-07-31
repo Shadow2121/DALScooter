@@ -49,7 +49,10 @@ resource "aws_iam_role_policy" "auth_lambda_policy" {
       },
       {
         Effect   = "Allow"
-        Action   = "cognito-idp:AdminAddUserToGroup"
+        Action   = [
+          "cognito-idp:AdminAddUserToGroup",
+          "cognito-idp:AdminGetUser"
+        ]
         Resource = var.user_pool_arn
       },
       {
@@ -561,6 +564,7 @@ resource "aws_lambda_function" "get_booking_history_lambda" {
   environment {
     variables = {
       BOOKINGS_TABLE_NAME = var.bookings_table_name
+      BIKES_TABLE_NAME = var.bikes_table_name
     }
   }
 
