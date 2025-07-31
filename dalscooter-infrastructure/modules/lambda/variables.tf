@@ -92,3 +92,8 @@ variable "notification_queue_url" {
   description = "The URL of the SQS queue for notification."
   type = string
 }
+
+variable "concern_table_arn" {
+  description = "ARN of the Concern DynamoDB table."
+  type = string
+}
