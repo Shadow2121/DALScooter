@@ -25,7 +25,7 @@ def lambda_handler(event, context):
         try:
             response = ses.send_email(
                 Source=sender_email,
-                Destination={"ToAddresses": recipient_email},
+                Destination={"ToAddresses": [recipient_email]},
                 Message={
                     "Subject": {"Data": subject},
                     "Body": {"Text": {"Data": body_text}}
