@@ -146,6 +146,11 @@ output "get_all_concerns_lambda" {
   value       = aws_lambda_function.get_all_concerns_lambda
 }
 
+output "get_concerns_by_bookingId" {
+  description = "The Lambda function to get concerns by booking id"
+  value       = aws_lambda_function.get_concerns_by_bookingId_lambda
+}
+
 output "resolve_concern_lambda" {
   description = "The Lambda function to resolve a concern"
   value       = aws_lambda_function.resolve_concern_lambda

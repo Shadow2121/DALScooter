@@ -10,9 +10,9 @@ def lambda_handler(event, context):
         # Parse body (API Gateway proxy sends body as string)
         body = json.loads(event.get('body', '{}'))
         username = body.get('username')
-        booking_code = body.get('bookingCode')
+        booking_id = body.get('bookingId')
 
-        if not username or not booking_code:
+        if not username or not booking_id:
             return {
                 'statusCode': 400,
                 'body': json.dumps({'message': 'Missing username or bookingCode'}),
@@ -23,7 +23,7 @@ def lambda_handler(event, context):
         
         response = table.update_item(
             Key={
-                'booking_reference_code': booking_code,
+                'bookingId': booking_id,
                 'assigned_to': username
             },
             UpdateExpression="SET #s = :new_status",

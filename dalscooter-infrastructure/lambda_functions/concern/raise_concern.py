@@ -12,13 +12,13 @@ cognito = boto3.client('cognito-idp')
 def lambda_handler(event, context):
     try:
         body = json.loads(event.get('body', '{}'))
-        booking_code = body.get("booking_code")
+        booking_id = body.get("bookingId")
         concern = body.get("concern")
 
-        if not booking_code or not concern:
+        if not booking_id or not concern:
             return {
                 'statusCode': 400,
-                'body': json.dumps({'message': 'Missing booking_code or concern'}),
+                'body': json.dumps({'message': 'Missing bookingId or concern'}),
                 'headers': {'Content-Type': 'application/json'}
             }
 
@@ -32,7 +32,7 @@ def lambda_handler(event, context):
         table = dynamodb.Table("CustomerConcerns")
         table.put_item(
             Item={
-                'bookingCode': booking_code,
+                'bookingId': booking_id,
                 'timestamp': datetime.utcnow().isoformat(),
                 'concern': concern,
                 'status': "OPEN",
