@@ -49,6 +49,9 @@ const Navbar = () => {
                   <Link to="/admin/bikes" className="text-white hover:text-blue-200 px-3 py-2 rounded-md transition-colors">
                     Manage Bikes
                   </Link>
+                  <Link to="/user-concerns" className="text-white hover:text-blue-200 px-3 py-2 rounded-md transition-colors">
+                    User Concerns
+                  </Link>
                   <Link to="/admin/bookings/all" className="text-white hover:text-blue-200 px-3 py-2 rounded-md transition-colors">
                     All Bookings
                   </Link>
