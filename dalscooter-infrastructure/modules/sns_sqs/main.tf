@@ -1,5 +1,5 @@
 resource "aws_ses_email_identity" "sender" {
-  email = "mihir20011patel@gmail.com"
+  email = "dalscooter@outlook.com"
 }
 
 #Defining SQS

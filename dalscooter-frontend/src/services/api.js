@@ -1,8 +1,13 @@
 // src/services/api.js
 import axios from 'axios';
+import { apiGatewayUrl } from '../aws-config.js';
 
-// IMPORTANT: Your actual API Gateway base URL
-const API_BASE_URL = 'https://um72zxzx6j.execute-api.us-east-1.amazonaws.com/prod'; 
+// Get API Gateway URL from configuration
+const API_BASE_URL = apiGatewayUrl;
+
+if (!API_BASE_URL) {
+  console.error("API Gateway URL is not defined. Please check environment variables or configuration.");
+}
 
 const api = axios.create({
   baseURL: API_BASE_URL,

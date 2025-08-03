@@ -97,3 +97,10 @@ module "eventbridge" {
   export_dashboard_data_lambda_arn       = module.lambda.export_dashboard_data_lambda.arn
   export_dashboard_data_lambda_name      = module.lambda.export_dashboard_data_lambda.function_name
 }
+
+module "fargate" {
+  source                 = "./modules/aws-fargate-frontend"
+  cognito_user_pool_id   = module.cognito.user_pool_id
+  cognito_client_id      = module.cognito.client_id
+  api_gateway_url        = module.api_gateway.api_gateway_invoke_url
+}
