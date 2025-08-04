@@ -1,85 +1,83 @@
 import React, { useState, useEffect } from 'react';
-
-const dummyConcerns = [
-  {
-    id: 'c101',
-    bookingId: 'BKG001',
-    message: 'Helmet was missing.',
-    status: 'open',
-  },
-  {
-    id: 'c102',
-    bookingId: 'BKG002',
-    message: 'Bike battery low during ride.',
-    status: 'open',
-  },
-  {
-    id: 'c103',
-    bookingId: 'BKG003',
-    message: 'Lock was broken.',
-    status: 'open',
-  },
-];
+import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 const AdminConcernsPage = () => {
   const [concerns, setConcerns] = useState([]);
   const [selectedConcern, setSelectedConcern] = useState(null);
   const [comment, setComment] = useState('');
   const [resolving, setResolving] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const {user} = useAuth();
 
   useEffect(() => {
-    // Simulate API call
-    setTimeout(() => {
-      setConcerns(dummyConcerns);
-    }, 500);
-  }, []);
+        const fetchConcerns = async () => {
+            try {
+            setLoading(true);
+            const response = await api.get(`/admin/concerns?username=${user?.username}`);
+            setConcerns(response?.data);
+            } catch (err) {
+            // handle error if needed
+            }
+            finally{
+                setLoading(false);
+            }
+        };
+        fetchConcerns();
+    }, []);
 
-  const handleResolve = () => {
+  const handleResolve = async () => {
     if (!comment.trim()) return;
 
     setResolving(true);
-    setTimeout(() => {
-      // Simulate resolving logic
-      const updatedConcerns = concerns.map((c) =>
-        c.id === selectedConcern.id
-          ? { ...c, status: 'resolved', resolutionComment: comment }
-          : c
-      );
-      setConcerns(updatedConcerns);
-      setSelectedConcern(null);
-      setComment('');
-      setResolving(false);
-    }, 1000);
+    try {
+        await api.post('/admin/concerns/resolve', {
+        bookingId: selectedConcern.bookingId,
+        message: comment,
+        username: user?.username,
+        });
+
+        // Refresh concerns list
+        const response = await api.get("/admin/concerns");
+        setConcerns(response?.data);
+
+        setSelectedConcern(null);
+        setComment('');
+    } catch (err) {
+        // handle error if needed
+    }
+    setResolving(false);
   };
 
   return (
     <div className="p-6">
-      <h2 className="text-2xl font-bold mb-4">Assigned Concerns (Dummy Data)</h2>
-
-      {concerns.length === 0 ? (
-        <p>Loading concerns...</p>
-      ) : (
-        <div className="space-y-4">
-          {concerns.map((concern) => (
-            <div
-              key={concern.id}
-              className="border p-4 rounded-lg shadow-sm bg-white"
-            >
-              <p><strong>Booking ID:</strong> {concern.bookingId}</p>
-              <p><strong>Message:</strong> {concern.message}</p>
-              <p><strong>Status:</strong> {concern.status}</p>
-              {concern.status !== 'resolved' && (
-                <button
-                  onClick={() => setSelectedConcern(concern)}
-                  className="mt-2 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-                >
-                  Resolve
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
+      <h2 className="text-2xl font-bold mb-4">Assigned Concerns</h2>
+      { loading ? <p> Looading Concerns...</p> :
+            (concerns?.length === 0 ? (
+                <p>No Concerns</p>
+            ) : (
+                <div className="space-y-4">
+                {concerns?.map((concern) => (
+                    <div
+                    key={concern.id}
+                    className="border p-4 rounded-lg shadow-sm bg-white"
+                    >
+                    <p><strong>Booking ID:</strong> {concern.bookingId}</p>
+                    <p><strong>Message:</strong> {concern.message}</p>
+                    <p><strong>Status:</strong> {concern.status}</p>
+                    {concern.status !== 'resolved' && (
+                        <button
+                        onClick={() => setSelectedConcern(concern)}
+                        className="mt-2 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+                        >
+                        Resolve
+                        </button>
+                    )}
+                    </div>
+                ))}
+                </div>
+            ))
+         }
 
       {/* Modal */}
       {selectedConcern && (

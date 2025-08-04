@@ -3,7 +3,6 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 function ConcernModal({ bookingId, onClose }) {
-  console.log("Booking ID:",bookingId);
   const {user} = useAuth();
   const [concerns, setConcerns] = useState([]);
   const [newMessage, setNewMessage] = useState('');
@@ -38,15 +37,6 @@ function ConcernModal({ bookingId, onClose }) {
       console.error('Error raising concern', err);
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const handleResolve = async (concernId) => {
-    try {
-      await axios.patch(`/api/concerns/${concernId}/resolve`);
-      fetchConcerns();
-    } catch (err) {
-      console.error('Error resolving concern', err);
     }
   };
   
