@@ -38,7 +38,7 @@ const AdminConcernsPage = () => {
         });
 
         // Refresh concerns list
-        const response = await api.get("/admin/concerns");
+        const response = await api.get(`/admin/concerns?username=${user?.username}`);
         setConcerns(response?.data);
 
         setSelectedConcern(null);
@@ -59,11 +59,11 @@ const AdminConcernsPage = () => {
                 <div className="space-y-4">
                 {concerns?.map((concern) => (
                     <div
-                    key={concern.id}
+                    key={concern.bookingId+concern.timestamp}
                     className="border p-4 rounded-lg shadow-sm bg-white"
                     >
                     <p><strong>Booking ID:</strong> {concern.bookingId}</p>
-                    <p><strong>Message:</strong> {concern.message}</p>
+                    <p><strong>Message:</strong> {concern.concern}</p>
                     <p><strong>Status:</strong> {concern.status}</p>
                     {concern.status !== 'resolved' && (
                         <button

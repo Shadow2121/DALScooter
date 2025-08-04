@@ -25,33 +25,26 @@ def lambda_handler(event, context):
 
         table = dynamodb.Table("CustomerConcerns")
         
-        get_response = table.get_item(
-            Key={
-                'bookingId': booking_id,
-                'assigned_to': username
-            }
-        )
-        
-        if 'Item' not in get_response:
+        # Modified key access logic
+        get_response = table.get_item(Key={'bookingId': booking_id})
+        item = get_response.get('Item')
+
+        if not item or item.get('assigned_to') != username:
             return {
                 'statusCode': 404,
-                'body': 'Concern not found for the given bookingId and assigned user.',
+                'body': json.dumps({'message': 'Concern not found or not assigned to this user'}),
                 'headers': {
                     'Access-Control-Allow-Origin': '*',
                     'Content-Type': 'application/json'
                 }
             }
-        
-        
-        current_concern = get_response['Item'].get('concern', '')
+
+        current_concern = item.get('concern', '')
         new_concern = f"{current_concern}\nAdmin comments: {message}"
 
-        # Step 2: Update status and concern
+        # Update using bookingId only
         update_response = table.update_item(
-            Key={
-                'bookingId': booking_id,
-                'assigned_to': username
-            },
+            Key={'bookingId': booking_id},
             UpdateExpression="SET #s = :new_status, #c = :new_concern",
             ExpressionAttributeNames={
                 '#s': 'status',
