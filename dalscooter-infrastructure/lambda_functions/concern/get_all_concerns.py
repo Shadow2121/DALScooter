@@ -13,7 +13,10 @@ def lambda_handler(event, context):
             return {
                 "statusCode": 400,
                 "body": json.dumps({"message": "Missing 'username' in query parameters"}),
-                "headers": {"Content-Type": "application/json"}
+                'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                }
             }
 
         table = dynamodb.Table("CustomerConcerns")
@@ -24,7 +27,10 @@ def lambda_handler(event, context):
         return {
             "statusCode": 200,
             "body": json.dumps(response['Items']),
-            "headers": {"Content-Type": "application/json"}
+            'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                }
         }
 
     except Exception as e:
@@ -32,5 +38,8 @@ def lambda_handler(event, context):
         return {
             "statusCode": 500,
             "body": json.dumps({"message": "Internal server error"}),
-            "headers": {"Content-Type": "application/json"}
+            'headers': {
+                    'Access-Control-Allow-Origin': '*',
+                    'Content-Type': 'application/json'
+                }
         }
