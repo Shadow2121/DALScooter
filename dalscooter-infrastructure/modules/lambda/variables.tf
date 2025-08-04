@@ -93,27 +93,11 @@ variable "notification_queue_url" {
   type        = string
 }
 
-# BigQuery integration variables
-variable "bigquery_project_id" {
-  description = "Google Cloud Project ID for BigQuery"
-  type        = string
-  default     = "dalscooter-analytics"
-}
-
-variable "bigquery_dataset_id" {
-  description = "BigQuery dataset ID for DalScooter data warehouse"
-  type        = string
-  default     = "dalscooter_data_warehouse"
-}
-
-variable "google_service_account_key" {
-  description = "Base64 encoded Google Cloud service account key for BigQuery access"
-  type        = string
-  sensitive   = true
-}
+# BigQuery integration variables - REMOVED
+# Using manual BigQuery workflow instead of Lambda streaming
 
 variable "concern_table_arn" {
   description = "ARN of the Concern DynamoDB table."
-  type = string
+  type        = string
 }
 

@@ -64,23 +64,5 @@ resource "aws_lambda_permission" "allow_cloudwatch_to_call_export_dashboard" {
   source_arn    = aws_cloudwatch_event_rule.hourly_dashboard_export.arn
 }
 
-# BigQuery real-time streaming every 1 hour
-resource "aws_cloudwatch_event_rule" "bigquery_streaming" {
-  name                = "bigquery-streaming-hourly"
-  description         = "Trigger BigQuery streaming Lambda every 1 hour for real-time data warehouse updates"
-  schedule_expression = "rate(1 hour)"
-}
-
-resource "aws_cloudwatch_event_target" "bigquery_streaming_target" {
-  rule      = aws_cloudwatch_event_rule.bigquery_streaming.name
-  target_id = "StreamToBigQuery"
-  arn       = var.stream_to_bigquery_lambda_arn
-}
-
-resource "aws_lambda_permission" "allow_cloudwatch_to_call_bigquery_streaming" {
-  statement_id  = "AllowExecutionFromCloudWatchForBigQuery"
-  action        = "lambda:InvokeFunction"
-  function_name = var.stream_to_bigquery_lambda_name
-  principal     = "events.amazonaws.com"
-  source_arn    = aws_cloudwatch_event_rule.bigquery_streaming.arn
-}
+# BigQuery real-time streaming - REMOVED
+# Using manual BigQuery workflow instead (refresh_bigquery_data.sh)

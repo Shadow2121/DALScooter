@@ -49,10 +49,10 @@ module "lambda" {
   feedback_export_bucket_arn  = module.s3.feedback_export_bucket_arn
   feedback_export_bucket_name = module.s3.feedback_export_bucket_name
 
-  # BigQuery integration variables
-  bigquery_project_id        = var.bigquery_project_id
-  bigquery_dataset_id        = var.bigquery_dataset_id
-  google_service_account_key = var.google_service_account_key
+  # BigQuery integration variables - REMOVED (using manual workflow)
+  # bigquery_project_id        = var.bigquery_project_id
+  # bigquery_dataset_id        = var.bigquery_dataset_id  
+  # google_service_account_key = var.google_service_account_key
 }
 
 # NEW: API Gateway module for exposing Lambda functions
@@ -101,13 +101,13 @@ module "eventbridge" {
   analyze_feedback_sentiment_lambda_name = module.lambda.analyze_feedback_sentiment_lambda.function_name
   export_dashboard_data_lambda_arn       = module.lambda.export_dashboard_data_lambda.arn
   export_dashboard_data_lambda_name      = module.lambda.export_dashboard_data_lambda.function_name
-  stream_to_bigquery_lambda_arn          = module.lambda.stream_to_bigquery_lambda.arn
-  stream_to_bigquery_lambda_name         = module.lambda.stream_to_bigquery_lambda.function_name
+  # stream_to_bigquery_lambda_arn          = module.lambda.stream_to_bigquery_lambda.arn  # REMOVED
+  # stream_to_bigquery_lambda_name         = module.lambda.stream_to_bigquery_lambda.function_name  # REMOVED
 }
 
 module "fargate" {
-  source                 = "./modules/aws-fargate-frontend"
-  cognito_user_pool_id   = module.cognito.user_pool_id
-  cognito_client_id      = module.cognito.client_id
-  api_gateway_url        = module.api_gateway.api_gateway_invoke_url
+  source               = "./modules/aws-fargate-frontend"
+  cognito_user_pool_id = module.cognito.user_pool_id
+  cognito_client_id    = module.cognito.client_id
+  api_gateway_url      = module.api_gateway.api_gateway_invoke_url
 }
