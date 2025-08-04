@@ -47,6 +47,11 @@ module "lambda" {
   notification_queue_url      = module.sns_sqs.sqs_queue_url
   feedback_export_bucket_arn  = module.s3.feedback_export_bucket_arn
   feedback_export_bucket_name = module.s3.feedback_export_bucket_name
+
+  # BigQuery integration variables
+  bigquery_project_id        = var.bigquery_project_id
+  bigquery_dataset_id        = var.bigquery_dataset_id
+  google_service_account_key = var.google_service_account_key
 }
 
 # NEW: API Gateway module for exposing Lambda functions
@@ -92,4 +97,6 @@ module "eventbridge" {
   analyze_feedback_sentiment_lambda_name = module.lambda.analyze_feedback_sentiment_lambda.function_name
   export_dashboard_data_lambda_arn       = module.lambda.export_dashboard_data_lambda.arn
   export_dashboard_data_lambda_name      = module.lambda.export_dashboard_data_lambda.function_name
+  stream_to_bigquery_lambda_arn          = module.lambda.stream_to_bigquery_lambda.arn
+  stream_to_bigquery_lambda_name         = module.lambda.stream_to_bigquery_lambda.function_name
 }

@@ -98,12 +98,13 @@ function FeedbackTable({ maxEntries = 10, userType = "guest" }) {
     if (sentimentLower.includes("positive")) return "sentiment-positive";
     if (sentimentLower.includes("negative")) return "sentiment-negative";
     if (sentimentLower.includes("neutral")) return "sentiment-neutral";
-    if (sentimentLower.includes("mixed")) return "sentiment-mixed";
+    // Removed mixed sentiment - now falls through to analyzing
     return "sentiment-analyzing";
   };
 
   const getSentimentDisplay = (sentiment) => {
-    if (!sentiment || sentiment === "PENDING_ANALYSIS") return "Analyzing...";
+    if (!sentiment || sentiment === "PENDING_ANALYSIS")
+      return "Pending Analysis";
     return sentiment
       .replace(/_/g, " ")
       .toLowerCase()
@@ -280,7 +281,7 @@ function FeedbackTable({ maxEntries = 10, userType = "guest" }) {
 
       <div className="mt-3 text-xs text-gray-500 text-center">
         Showing {feedbackData.length} most recent feedback entries • Updated
-        every 3 minutes
+        every hour
       </div>
     </div>
   );

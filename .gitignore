@@ -49,4 +49,6 @@ aws_cli.sh
 *.zip
 
 dalscooter-infrastructure/lambda_functions/build
+dalscooter-infrastructure/lambda_functions/layers/*/python/
+dalscooter-infrastructure/lambda_functions/layers/*/*.zip
 dalscooter-frontend/package-lock.json

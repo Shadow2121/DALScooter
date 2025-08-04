@@ -231,7 +231,7 @@ function Dashboard({ userType, onLogout }) {
               </div>
             )}
             <p className="text-sm text-gray-600 mt-2">
-              * Analytics are updated every 3 minutes with the latest data
+              * Analytics are updated every hour with the latest data
             </p>
           </div>
         )}

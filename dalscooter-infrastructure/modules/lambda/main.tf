@@ -48,8 +48,8 @@ resource "aws_iam_role_policy" "auth_lambda_policy" {
         ]
       },
       {
-        Effect   = "Allow"
-        Action   = [
+        Effect = "Allow"
+        Action = [
           "cognito-idp:AdminAddUserToGroup",
           "cognito-idp:AdminGetUser"
         ]
@@ -441,6 +441,50 @@ resource "aws_lambda_function" "export_dashboard_data_lambda" {
   }
 }
 
+# Lambda layer for BigQuery dependencies
+resource "aws_lambda_layer_version" "bigquery_layer" {
+  filename            = "${path.root}/lambda_functions/layers/bigquery/bigquery_layer.zip"
+  layer_name          = "bigquery_dependencies"
+  compatible_runtimes = ["python3.11"]
+  description         = "BigQuery and Google Cloud dependencies for Lambda functions"
+}
+
+# Archive for BigQuery streaming Lambda
+data "archive_file" "lambda_zip_stream_to_bigquery" {
+  type        = "zip"
+  source_file = "${path.root}/lambda_functions/admin/stream_to_bigquery.py"
+  output_path = "${path.root}/lambda_functions/build/admin/stream_to_bigquery.zip"
+}
+
+# Lambda for BigQuery real-time streaming
+resource "aws_lambda_function" "stream_to_bigquery_lambda" {
+  function_name    = "dals_stream_to_bigquery"
+  handler          = "stream_to_bigquery.lambda_handler"
+  runtime          = "python3.11"
+  filename         = data.archive_file.lambda_zip_stream_to_bigquery.output_path
+  source_code_hash = data.archive_file.lambda_zip_stream_to_bigquery.output_base64sha256
+  timeout          = 300 # 5 minutes for BigQuery streaming
+  memory_size      = 512 # More memory for BigQuery operations
+  role             = aws_iam_role.auth_lambda_exec_role.arn
+  layers           = [aws_lambda_layer_version.bigquery_layer.arn]
+
+  environment {
+    variables = {
+      USERS_TABLE_NAME           = var.user_auth_table_name
+      BOOKINGS_TABLE_NAME        = var.bookings_table_name
+      BIKES_TABLE_NAME           = var.bikes_table_name
+      FEEDBACK_TABLE_NAME        = var.feedback_table_name
+      BIGQUERY_PROJECT_ID        = var.bigquery_project_id
+      BIGQUERY_DATASET_ID        = var.bigquery_dataset_id
+      GOOGLE_SERVICE_ACCOUNT_KEY = var.google_service_account_key
+    }
+  }
+
+  tags = {
+    Name = "dals_stream_to_bigquery_lambda"
+  }
+}
+
 # NEW LAMBDA FUNCTIONS FOR BOOKING/RESERVATION MODULE
 
 
@@ -463,10 +507,10 @@ resource "aws_lambda_function" "reserve_booking_lambda" {
 
   environment {
     variables = {
-      BOOKINGS_TABLE_NAME = var.bookings_table_name
-      BIKES_TABLE_NAME    = var.bikes_table_name
-      BOOKING_REQUESTS_QUEUE_URL = var.booking_requests_queue_url 
-      NOTIFICATION_QUEUE_URL = var.notification_queue_url
+      BOOKINGS_TABLE_NAME        = var.bookings_table_name
+      BIKES_TABLE_NAME           = var.bikes_table_name
+      BOOKING_REQUESTS_QUEUE_URL = var.booking_requests_queue_url
+      NOTIFICATION_QUEUE_URL     = var.notification_queue_url
     }
   }
 
@@ -564,7 +608,7 @@ resource "aws_lambda_function" "get_booking_history_lambda" {
   environment {
     variables = {
       BOOKINGS_TABLE_NAME = var.bookings_table_name
-      BIKES_TABLE_NAME = var.bikes_table_name
+      BIKES_TABLE_NAME    = var.bikes_table_name
     }
   }
 
@@ -713,8 +757,8 @@ resource "aws_lambda_function" "process_booking_request_lambda" {
       BOOKINGS_TABLE_NAME                = var.bookings_table_name
       BIKES_TABLE_NAME                   = var.bikes_table_name
       SCHEDULED_STATUS_UPDATE_LAMBDA_ARN = aws_lambda_function.update_bike_status_on_schedule_lambda.arn
-      USER_POOL_ID        = var.user_pool_id  
-      NOTIFICATION_QUEUE_URL = var.notification_queue_url
+      USER_POOL_ID                       = var.user_pool_id
+      NOTIFICATION_QUEUE_URL             = var.notification_queue_url
     }
   }
 

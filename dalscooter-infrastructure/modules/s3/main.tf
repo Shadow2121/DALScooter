@@ -2,11 +2,11 @@
 # S3 bucket for feedback CSV export for Looker Studio integration
 
 resource "aws_s3_bucket" "feedback_export" {
-  bucket = "dalscooter-feedback-export-${var.environment}-${formatdate("YYYYMMDDhhmmss", timestamp())}"
+  bucket = "dalscooter-feedback-export-dev-b00988337"
 
   tags = {
     Project = "DALScooter"
-    Purpose = "Feedback CSV Export for Looker Studio"
+    Purpose = "Data Export for BigQuery and Looker Studio"
   }
 }
 
@@ -32,9 +32,10 @@ resource "aws_s3_bucket_policy" "allow_public_read" {
       Principal = "*",
       Action    = "s3:GetObject",
       Resource = [
-        "${aws_s3_bucket.feedback_export.arn}/feedback_exports/latest_feedback_data.csv",
-        "${aws_s3_bucket.feedback_export.arn}/dashboard_*.csv",
-        "${aws_s3_bucket.feedback_export.arn}/*analytics_dashboard.csv"
+        "${aws_s3_bucket.feedback_export.arn}/feedback_exports/*.csv",
+        "${aws_s3_bucket.feedback_export.arn}/dashboard_exports/*.csv",
+        "${aws_s3_bucket.feedback_export.arn}/bigquery_exports/*.csv",
+        "${aws_s3_bucket.feedback_export.arn}/*.csv"
       ]
     }]
   })
@@ -47,7 +48,7 @@ resource "aws_s3_bucket_cors_configuration" "feedback_export_cors" {
   cors_rule {
     allowed_headers = ["*"]
     allowed_methods = ["GET"]
-    allowed_origins = ["*"] # For production, consider restricting to specific domains
+    allowed_origins = ["*"]
     expose_headers  = ["ETag"]
     max_age_seconds = 3000
   }
