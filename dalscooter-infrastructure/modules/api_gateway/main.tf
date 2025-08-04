@@ -147,7 +147,6 @@ resource "aws_api_gateway_resource" "bikes_all_resource" {
   path_part   = "all"
 }
 
-
 # -----------------------------------------------------------------------------
 # CORS OPTIONS METHODS AND INTEGRATIONS
 # -----------------------------------------------------------------------------
@@ -1284,6 +1283,9 @@ resource "aws_api_gateway_deployment" "dals_api_deployment" {
     aws_api_gateway_integration.get_bike_feedback_integration,
     aws_api_gateway_integration.get_all_bookings_integration,
     aws_api_gateway_integration.get_all_bikes_integration,
+    aws_api_gateway_integration.raise_concern_integration,
+    aws_api_gateway_integration.get_all_concerns_integration,
+    aws_api_gateway_integration.resolve_concern_integration,
 
     # CORS integrations added below
     aws_api_gateway_integration.options_integration_bikes,
@@ -1339,6 +1341,12 @@ resource "aws_api_gateway_deployment" "dals_api_deployment" {
       aws_api_gateway_integration.get_all_bookings_integration,
       aws_api_gateway_method.get_all_bikes_get_method,
       aws_api_gateway_integration.get_all_bikes_integration,
+      aws_api_gateway_integration.raise_concern_integration,
+      aws_api_gateway_method.raise_concern_post_method,
+      aws_api_gateway_integration.get_all_concerns_integration,
+      aws_api_gateway_method.get_all_concerns_get_method,
+      aws_api_gateway_integration.resolve_concern_integration,
+      aws_api_gateway_method.resolve_concern_post_method,
 
       # Include OPTIONS methods in triggers to force redeployment when CORS changes
       aws_api_gateway_method.options_method_bikes,
@@ -1362,6 +1370,108 @@ resource "aws_api_gateway_deployment" "dals_api_deployment" {
   lifecycle {
     create_before_destroy = true
   }
+}
+
+# /concern resource
+resource "aws_api_gateway_resource" "concern_resource" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  parent_id   = aws_api_gateway_rest_api.dals_api.root_resource_id
+  path_part   = "concern"
+}
+
+resource "aws_api_gateway_method" "raise_concern_post_method" {
+  rest_api_id   = aws_api_gateway_rest_api.dals_api.id
+  resource_id   = aws_api_gateway_resource.concern_resource.id
+  http_method   = "POST"
+  authorization = "COGNITO_USER_POOLS"
+  authorizer_id = aws_api_gateway_authorizer.cognito_authorizer.id
+  api_key_required = false
+  request_models = {}
+}
+
+resource "aws_api_gateway_integration" "raise_concern_integration" {
+  rest_api_id             = aws_api_gateway_rest_api.dals_api.id
+  resource_id             = aws_api_gateway_resource.concern_resource.id
+  http_method             = aws_api_gateway_method.raise_concern_post_method.http_method
+  integration_http_method = "POST"
+  type                    = "AWS_PROXY"
+  uri                     = var.raise_concern_lambda.invoke_arn
+}
+
+resource "aws_lambda_permission" "raise_concern_api_gateway_permission" {
+  statement_id  = "AllowAPIGatewayInvokeRaiseConcern"
+  action        = "lambda:InvokeFunction"
+  function_name = var.raise_concern_lambda.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/POST/concern"
+}
+
+# /admin/concerns resource
+resource "aws_api_gateway_resource" "admin_concern_resource" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  parent_id   = aws_api_gateway_resource.admin_resource.id
+  path_part   = "concerns"
+}
+
+resource "aws_api_gateway_method" "get_all_concerns_get_method" {
+  rest_api_id   = aws_api_gateway_rest_api.dals_api.id
+  resource_id   = aws_api_gateway_resource.admin_concern_resource.id
+  http_method   = "GET"
+  authorization = "COGNITO_USER_POOLS"
+  authorizer_id = aws_api_gateway_authorizer.cognito_authorizer.id
+  api_key_required = false
+  request_models = {}
+}
+
+resource "aws_api_gateway_integration" "get_all_concerns_integration" {
+  rest_api_id             = aws_api_gateway_rest_api.dals_api.id
+  resource_id             = aws_api_gateway_resource.admin_concern_resource.id
+  http_method             = aws_api_gateway_method.get_all_concerns_get_method.http_method
+  integration_http_method = "POST"
+  type                    = "AWS_PROXY"
+  uri                     = var.get_all_concerns_lambda.invoke_arn
+}
+
+resource "aws_lambda_permission" "get_all_concerns_api_gateway_permission" {
+  statement_id  = "AllowAPIGatewayInvokeGetAllConcerns"
+  action        = "lambda:InvokeFunction"
+  function_name = var.get_all_concerns_lambda.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/GET/admin/concerns"
+}
+
+# /admin/concerns/resolve resource
+resource "aws_api_gateway_resource" "admin_concern_resolve_resource" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  parent_id   = aws_api_gateway_resource.admin_concern_resource.id
+  path_part   = "resolve"
+}
+
+resource "aws_api_gateway_method" "resolve_concern_post_method" {
+  rest_api_id   = aws_api_gateway_rest_api.dals_api.id
+  resource_id   = aws_api_gateway_resource.admin_concern_resolve_resource.id
+  http_method   = "POST"
+  authorization = "COGNITO_USER_POOLS"
+  authorizer_id = aws_api_gateway_authorizer.cognito_authorizer.id
+  api_key_required = false
+  request_models = {}
+}
+
+resource "aws_api_gateway_integration" "resolve_concern_integration" {
+  rest_api_id             = aws_api_gateway_rest_api.dals_api.id
+  resource_id             = aws_api_gateway_resource.admin_concern_resolve_resource.id
+  http_method             = aws_api_gateway_method.resolve_concern_post_method.http_method
+  integration_http_method = "POST"
+  type                    = "AWS_PROXY"
+  uri                     = var.resolve_concern_lambda.invoke_arn
+}
+
+resource "aws_lambda_permission" "resolve_concern_api_gateway_permission" {
+  statement_id  = "AllowAPIGatewayInvokeResolveConcern"
+  action        = "lambda:InvokeFunction"
+  function_name = var.resolve_concern_lambda.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/POST/admin/concerns/resolve"
 }
 
 # API Gateway Stage (EXISTING)

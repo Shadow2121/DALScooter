@@ -145,3 +145,18 @@ output "get_all_bikes_lambda" {
   description = "The Lambda function object for getting all bikes (Admin)."
   value       = aws_lambda_function.get_all_bikes_lambda
 }
+
+output "get_all_concerns_lambda" {
+  description = "The Lambda function to get all concerns"
+  value       = aws_lambda_function.get_all_concerns_lambda
+}
+
+output "resolve_concern_lambda" {
+  description = "The Lambda function to resolve a concern"
+  value       = aws_lambda_function.resolve_concern_lambda
+}
+
+output "raise_concern_lambda" {
+  description = "The Lambda function to raise a concern"
+  value       = aws_lambda_function.raise_concern_lambda
+}

@@ -44,14 +44,16 @@ resource "aws_iam_role_policy" "auth_lambda_policy" {
           var.bookings_table_arn,
           "${var.bookings_table_arn}/index/*", # For GSI access
           var.feedback_table_arn,
-          "${var.feedback_table_arn}/index/*" # For GSI access
+          "${var.feedback_table_arn}/index/*", # For GSI access
+          var.concern_table_arn
         ]
       },
       {
         Effect = "Allow"
         Action = [
           "cognito-idp:AdminAddUserToGroup",
-          "cognito-idp:AdminGetUser"
+          "cognito-idp:AdminGetUser",
+          "cognito-idp:ListUsersInGroup"
         ]
         Resource = var.user_pool_arn
       },

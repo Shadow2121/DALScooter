@@ -111,3 +111,9 @@ variable "google_service_account_key" {
   type        = string
   sensitive   = true
 }
+
+variable "concern_table_arn" {
+  description = "ARN of the Concern DynamoDB table."
+  type = string
+}
+

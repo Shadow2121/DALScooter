@@ -43,3 +43,8 @@ output "feedback_table_name" {
   description = "Name of the Feedback DynamoDB table."
   value       = aws_dynamodb_table.feedback_table.name
 }
+
+output "concern_table_arn"{
+  description = "ARN of the Concern DynamoDB table."
+  value       = aws_dynamodb_table.customer_concerns.arn
+}
