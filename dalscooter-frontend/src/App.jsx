@@ -6,6 +6,7 @@ import { Amplify } from "aws-amplify";
 
 // Import your existing AuthHandler and Dashboard
 import AuthHandler from "./components/auth/AuthHandler";
+import Dashboard from "./components/dashboard/Dashboard";
 
 // --- Page Components ---
 import HomePage from "./pages/HomePage";
@@ -86,7 +87,7 @@ function App() {
               path="/dashboard"
               element={
                 <ProtectedRoute>
-                  <AuthPage initialView="dashboard" />
+                  <Dashboard />
                 </ProtectedRoute>
               }
             />
