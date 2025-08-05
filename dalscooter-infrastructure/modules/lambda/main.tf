@@ -49,8 +49,8 @@ resource "aws_iam_role_policy" "auth_lambda_policy" {
         ]
       },
       {
-        Effect   = "Allow"
-        Action   = [
+        Effect = "Allow"
+        Action = [
           "cognito-idp:AdminAddUserToGroup",
           "cognito-idp:AdminGetUser",
           "cognito-idp:ListUsersInGroup"
@@ -443,6 +443,9 @@ resource "aws_lambda_function" "export_dashboard_data_lambda" {
   }
 }
 
+# Note: BigQuery streaming components removed 
+# Using manual BigQuery workflow with refresh_bigquery_data.sh script instead
+
 # NEW LAMBDA FUNCTIONS FOR BOOKING/RESERVATION MODULE
 
 
@@ -465,10 +468,10 @@ resource "aws_lambda_function" "reserve_booking_lambda" {
 
   environment {
     variables = {
-      BOOKINGS_TABLE_NAME = var.bookings_table_name
-      BIKES_TABLE_NAME    = var.bikes_table_name
-      BOOKING_REQUESTS_QUEUE_URL = var.booking_requests_queue_url 
-      NOTIFICATION_QUEUE_URL = var.notification_queue_url
+      BOOKINGS_TABLE_NAME        = var.bookings_table_name
+      BIKES_TABLE_NAME           = var.bikes_table_name
+      BOOKING_REQUESTS_QUEUE_URL = var.booking_requests_queue_url
+      NOTIFICATION_QUEUE_URL     = var.notification_queue_url
     }
   }
 
@@ -566,7 +569,7 @@ resource "aws_lambda_function" "get_booking_history_lambda" {
   environment {
     variables = {
       BOOKINGS_TABLE_NAME = var.bookings_table_name
-      BIKES_TABLE_NAME = var.bikes_table_name
+      BIKES_TABLE_NAME    = var.bikes_table_name
     }
   }
 
@@ -736,8 +739,8 @@ resource "aws_lambda_function" "process_booking_request_lambda" {
       BOOKINGS_TABLE_NAME                = var.bookings_table_name
       BIKES_TABLE_NAME                   = var.bikes_table_name
       SCHEDULED_STATUS_UPDATE_LAMBDA_ARN = aws_lambda_function.update_bike_status_on_schedule_lambda.arn
-      USER_POOL_ID        = var.user_pool_id  
-      NOTIFICATION_QUEUE_URL = var.notification_queue_url
+      USER_POOL_ID                       = var.user_pool_id
+      NOTIFICATION_QUEUE_URL             = var.notification_queue_url
     }
   }
 
@@ -753,6 +756,13 @@ resource "aws_lambda_event_source_mapping" "process_booking_request_sqs_trigger"
   batch_size       = 1 # Process one message at a time for simpler debugging/logic
   enabled          = true
   # REMOVED: FIFO-specific attributes like batch_window and source_access_configuration
+}
+
+resource "aws_lambda_event_source_mapping" "notification_lambda_sqs_trigger" {
+  event_source_arn = var.notification_queue_arn
+  function_name    = aws_lambda_function.send_email.arn
+  batch_size       = 1 # Process one message at a time for simpler debugging/logic
+  enabled          = true
 }
 
 data "archive_file" "lambda_zip_update_bike_status_on_schedule" {
@@ -1126,4 +1136,37 @@ resource "aws_lambda_function" "get_frontend_config_lambda" {
   tags = {
     Name = "dals_get_frontend_config_lambda"
   }
+}
+
+data "archive_file" "lambda_zip_lex_intent_handler" {
+  type        = "zip"
+  source_file = "${path.root}/lambda_functions/intent/lex_intent_handler.py"
+  output_path = "${path.root}/lambda_functions/build/intent/lex_intent_handler.zip"
+}
+
+resource "aws_lambda_function" "lex_intent_handler" {
+  function_name = "lex_intent_handler"
+  filename      = data.archive_file.lambda_zip_lex_intent_handler.output_path
+  source_code_hash = data.archive_file.lambda_zip_lex_intent_handler.output_base64sha256
+  handler       = "lex_intent_handler.lambda_handler"
+  runtime       = "python3.12"
+  role = aws_iam_role.auth_lambda_exec_role.arn
+
+  timeout      = 10
+  memory_size  = 128
+
+  environment {
+    variables = {
+      RAISE_CONCERN_LAMBDA_NAME = aws_lambda_function.raise_concern_lambda.function_name
+    }
+  }
+}
+
+
+resource "aws_lambda_permission" "lex_invoke_intent_lambda" {
+  statement_id  = "AllowLexInvokeIntentHandler"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.lex_intent_handler.function_name
+  principal     = "lex.amazonaws.com"
+  source_arn    = "arn:aws:lex:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:bot/OEPNW9GLMQ/alias/TSTALIASID"
 }

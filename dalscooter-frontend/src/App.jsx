@@ -6,6 +6,7 @@ import { Amplify } from "aws-amplify";
 
 // Import your existing AuthHandler and Dashboard
 import AuthHandler from "./components/auth/AuthHandler";
+import Dashboard from "./components/dashboard/Dashboard";
 
 // --- Page Components ---
 import HomePage from "./pages/HomePage";
@@ -16,7 +17,7 @@ import AddBikePage from "./pages/AddBikePage";
 import EditBikePage from "./pages/EditBikePage";
 import AllBookingsPage from "./pages/AllBookingsPage";
 import AdminConcernsPage from "./pages/AdminConcersPage";
-
+import ChatBot from "./components/chatbot/Chatbot";
 // Global Navigation
 import Navbar from "./components/layout/Navbar";
 
@@ -59,15 +60,25 @@ const ProtectedRoute = ({
 };
 
 function App() {
+  const location = useLocation();
+  const hiddenChatbotRoutes = [
+    "/login",
+    "/register",
+    "/verify",
+    "/question",
+    "/caesar",
+  ];
+  const shouldShowChatBot = !hiddenChatbotRoutes.includes(location.pathname);
+
   return (
     <AuthProvider>
-      <AppContent />
+      <AppContent shouldShowChatBot={shouldShowChatBot} />
     </AuthProvider>
   );
 }
 
 // Separate component to use useLocation inside the Router context
-function AppContent() {
+function AppContent({ shouldShowChatBot }) {
   const location = useLocation();
 
   // Auth pages that should not show navbar
@@ -178,6 +189,7 @@ function AppContent() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      {shouldShowChatBot && <ChatBot />}
     </div>
   );
 }

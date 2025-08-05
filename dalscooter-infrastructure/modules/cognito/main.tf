@@ -89,3 +89,70 @@ resource "aws_cognito_user_group" "admin_group" {
   user_pool_id = aws_cognito_user_pool.dalscooter_user_pool.id
   description  = "Group for franchise operators"
 }
+
+# --- Cognito Identity Pool for Guest Access to Lex ---
+resource "aws_cognito_identity_pool" "dalscooter_identity_pool" {
+  identity_pool_name               = "DALScooterIdentityPool"
+  allow_unauthenticated_identities = true
+
+  cognito_identity_providers {
+    client_id     = aws_cognito_user_pool_client.dalscooter_client.id
+    provider_name = "cognito-idp.us-east-1.amazonaws.com/${aws_cognito_user_pool.dalscooter_user_pool.id}"
+    server_side_token_check = false
+  }
+}
+
+
+# --- IAM Role for Unauthenticated Guest Users ---
+resource "aws_iam_role" "unauthenticated_role" {
+  name = "DALScooterUnauthenticatedRole"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17",
+    Statement = [
+      {
+        Effect = "Allow",
+        Principal = {
+          Federated = "cognito-identity.amazonaws.com"
+        },
+        Action = "sts:AssumeRoleWithWebIdentity",
+        Condition = {
+          StringEquals = {
+            "cognito-identity.amazonaws.com:aud" = aws_cognito_identity_pool.dalscooter_identity_pool.id
+          },
+          "ForAnyValue:StringLike" = {
+            "cognito-identity.amazonaws.com:amr" = "unauthenticated"
+          }
+        }
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy" "unauthenticated_policy" {
+  name = "DALScooterUnauthPolicy"
+  role = aws_iam_role.unauthenticated_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17",
+    Statement = [
+      {
+        Effect = "Allow",
+        Action = [
+          "lex:RecognizeText",
+          "lex:RecognizeUtterance"
+        ],
+        Resource = "*"
+      }
+    ]
+  })
+}
+
+# --- Attach Roles to Identity Pool ---
+resource "aws_cognito_identity_pool_roles_attachment" "identity_roles" {
+  identity_pool_id = aws_cognito_identity_pool.dalscooter_identity_pool.id
+
+  roles = {
+    "unauthenticated" = aws_iam_role.unauthenticated_role.arn
+  }
+}

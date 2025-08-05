@@ -1,7 +1,15 @@
 # export_dashboard_data_to_s3.py
-# Lambda function to export dashboard data from DynamoDB APIs to multiple CSV files in S3
-# Creates separate CSV files for different dashboard metrics that Looker Studio can consume
-# Trigger: EventBridge (scheduled export every hour) or API Gateway (manual export)
+# 📊 DALSCOOTER ANALYTICS - Raw Data Export Module
+# 
+# PURPOSE: Export complete DynamoDB table data to S3 CSV files for Looker Studio
+# 
+# DATA SOURCES:
+#   - DALScooterUserAuth → users_data.csv (All user records)
+#   - DALScooterBookings → bookings_data.csv (All booking records)  
+#   - DALScooterBikes → bikes_data.csv (All bike records)
+#   - DALScooterFeedback → feedback_data.csv (All feedback records)
+#
+# OUTPUT: 4 CSV files with complete table data for Looker Studio
 
 import os
 import boto3
@@ -14,7 +22,18 @@ from boto3.dynamodb.conditions import Attr
 from botocore.exceptions import ClientError
 import traceback
 
+# 📊 ANALYTICS CONFIGURATION
+TABLE_EXPORTS = {
+    'BIKES': 'bikes_data.csv',
+    'BOOKINGS': 'bookings_data.csv', 
+    'USERS': 'users_data.csv',
+    'FEEDBACK': 'feedback_data.csv'
+}
+
+CSV_HEADERS = []  
+
 class DecimalEncoder(json.JSONEncoder):
+    """Handle Decimal types in JSON serialization"""
     def default(self, obj):
         if isinstance(obj, Decimal):
             if obj % 1 == 0:
@@ -31,10 +50,10 @@ def lambda_handler(event, context):
     dynamodb = boto3.resource('dynamodb')
     s3_client = boto3.client('s3')
     
-    # Get environment variables
+    # Get environment variables (FIXED: Use actual DynamoDB table names)
     users_table_name = os.environ.get('USERS_TABLE_NAME', 'DALScooterUserAuth')
-    bookings_table_name = os.environ.get('BOOKINGS_TABLE_NAME', 'DALScooter_Bookings')
-    bikes_table_name = os.environ.get('BIKES_TABLE_NAME', 'DALScooter_Bikes')
+    bookings_table_name = os.environ.get('BOOKINGS_TABLE_NAME', 'DALScooterBookings')
+    bikes_table_name = os.environ.get('BIKES_TABLE_NAME', 'DALScooterBikes')
     feedback_table_name = os.environ.get('FEEDBACK_TABLE_NAME', 'DALScooterFeedback')
     bucket_name = os.environ.get('FEEDBACK_EXPORT_BUCKET_NAME')
     
@@ -54,37 +73,37 @@ def lambda_handler(event, context):
     try:
         current_timestamp = datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
         
-        # 1. DASHBOARD 1: Total Bikes Analytics
-        print("Fetching bikes dashboard data...")
-        bikes_data = get_bikes_dashboard_data(bikes_table, current_timestamp)
-        upload_csv_to_s3(s3_client, bucket_name, 'bikes_analytics_dashboard.csv', bikes_data)
+        # 1. Export ALL BIKES DATA (Complete table export)
+        print("Exporting complete bikes table data...")
+        bikes_csv_data = export_table_to_csv(bikes_table, 'bikes')
+        upload_csv_to_s3(s3_client, bucket_name, 'bikes_data.csv', bikes_csv_data)
         
-        # 2. DASHBOARD 2: Total Bookings Analytics  
-        print("Fetching bookings dashboard data...")
-        bookings_data = get_bookings_dashboard_data(bookings_table, current_timestamp)
-        upload_csv_to_s3(s3_client, bucket_name, 'bookings_analytics_dashboard.csv', bookings_data)
+        # 2. Export ALL BOOKINGS DATA (Complete table export)  
+        print("Exporting complete bookings table data...")
+        bookings_csv_data = export_table_to_csv(bookings_table, 'bookings')
+        upload_csv_to_s3(s3_client, bucket_name, 'bookings_data.csv', bookings_csv_data)
         
-        # 3. DASHBOARD 3: Total Users Analytics
-        print("Fetching users dashboard data...")
-        users_data = get_users_dashboard_data(users_table, current_timestamp)
-        upload_csv_to_s3(s3_client, bucket_name, 'users_analytics_dashboard.csv', users_data)
+        # 3. Export ALL USERS DATA (Complete table export)
+        print("Exporting complete users table data...")
+        users_csv_data = export_table_to_csv(users_table, 'users')
+        upload_csv_to_s3(s3_client, bucket_name, 'users_data.csv', users_csv_data)
         
-        # 4. DASHBOARD 4: Sentiment Analysis Dashboard
-        print("Fetching sentiment analysis dashboard data...")
-        sentiment_data = get_sentiment_dashboard_data(feedback_table, current_timestamp)
-        upload_csv_to_s3(s3_client, bucket_name, 'sentiment_analytics_dashboard.csv', sentiment_data)
+        # 4. Export ALL FEEDBACK DATA (Complete table export)
+        print("Exporting complete feedback table data...")
+        feedback_csv_data = export_table_to_csv(feedback_table, 'feedback')
+        upload_csv_to_s3(s3_client, bucket_name, 'feedback_data.csv', feedback_csv_data)
         
-        print("All dashboard CSV files exported successfully!")
+        print("All table data exported successfully as CSV files!")
         
         return {
             'statusCode': 200,
             'body': json.dumps({
-                'message': 'Dashboard data exported successfully to S3',
+                'message': 'Complete table data exported successfully to S3',
                 'files_created': [
-                    'bikes_analytics_dashboard.csv',
-                    'bookings_analytics_dashboard.csv', 
-                    'users_analytics_dashboard.csv',
-                    'sentiment_analytics_dashboard.csv'
+                    'bikes_data.csv',
+                    'bookings_data.csv', 
+                    'users_data.csv',
+                    'feedback_data.csv'
                 ],
                 'bucket': bucket_name,
                 'timestamp': current_timestamp
@@ -99,174 +118,80 @@ def lambda_handler(event, context):
             'body': json.dumps({'message': f'Failed to export dashboard data: {str(e)}'})
         }
 
-def get_bikes_dashboard_data(bikes_table, timestamp):
-    """Get detailed bikes data for dashboard"""
+def export_table_to_csv(table, table_type):
+    """Export complete DynamoDB table data to CSV format with actual table columns"""
     try:
-        # Get total count
-        total_response = bikes_table.scan(Select='COUNT')
-        total_bikes = total_response.get('Count', 0)
+        print(f"Scanning {table_type} table for complete data export...")
         
-        # Get bikes by status
-        bike_statuses = ['available', 'in-use', 'pending', 'in-maintenance']
-        status_counts = {}
+        # Define proper CSV headers for each table type (matching BigQuery schema)
+        table_headers = {
+            'bikes': ['bikeId', 'createdAt', 'description', 'details', 'lastUpdateDate', 'location', 'model', 'ratePerHour', 'status'],
+            'bookings': ['accessCode', 'approvedAt', 'bikeId', 'bikeType', 'bookingReferenceCode', 'createdAt', 'endTime', 'ratePerHour', 'startTime', 'status', 'userId'],
+            'users': ['createdAt', 'questions', 'userId', 'userType', 'username'],
+            'feedback': ['bikeId', 'comment', 'feedbackId', 'rating', 'sentiment', 'timestamp', 'userId']
+        }
         
-        for status in bike_statuses:
-            status_response = bikes_table.scan(
-                FilterExpression=Attr('status').eq(status),
-                Select='COUNT'
-            )
-            status_counts[status] = status_response.get('Count', 0)
+        # Scan all items from the table
+        response = table.scan()
+        items = response.get('Items', [])
         
-        # Create CSV data with multiple rows for better visualization
-        csv_data = [
-            ['metric', 'value', 'category', 'timestamp'],
-            ['Total Bikes', total_bikes, 'overall', timestamp],
-            ['Available Bikes', status_counts.get('available', 0), 'status', timestamp],
-            ['Bikes In Use', status_counts.get('in-use', 0), 'status', timestamp],
-            ['Pending Bikes', status_counts.get('pending', 0), 'status', timestamp],
-            ['Bikes in Maintenance', status_counts.get('in-maintenance', 0), 'status', timestamp],
-        ]
+        # Handle pagination for large tables
+        while 'LastEvaluatedKey' in response:
+            response = table.scan(ExclusiveStartKey=response['LastEvaluatedKey'])
+            items.extend(response.get('Items', []))
         
-        print(f"Bikes data prepared: Total={total_bikes}, Status breakdown={status_counts}")
-        return csv_data
+        # Get predefined headers for this table type
+        headers = table_headers.get(table_type, [])
         
-    except Exception as e:
-        print(f"ERROR: Failed to fetch bikes data: {e}")
-        raise
-
-def get_bookings_dashboard_data(bookings_table, timestamp):
-    """Get detailed bookings data for dashboard"""
-    try:
-        # Get total count
-        total_response = bookings_table.scan(Select='COUNT')
-        total_bookings = total_response.get('Count', 0)
+        if not items:
+            print(f"No data found in {table_type} table - creating CSV with headers only")
+            return [headers]  # Return just headers for empty tables
         
-        # Get bookings by status
-        booking_statuses = ['pending_approval', 'approved', 'active', 'completed', 'cancelled', 'rejected']
-        status_counts = {}
+        # Extract all unique column names from all items
+        all_columns = set()
+        for item in items:
+            all_columns.update(item.keys())
         
-        for status in booking_statuses:
-            status_response = bookings_table.scan(
-                FilterExpression=Attr('status').eq(status),
-                Select='COUNT'
-            )
-            status_counts[status] = status_response.get('Count', 0)
-        
-        # Create CSV data with multiple rows
-        csv_data = [
-            ['metric', 'value', 'category', 'timestamp'],
-            ['Total Bookings', total_bookings, 'overall', timestamp],
-            ['Pending Approval', status_counts.get('pending_approval', 0), 'status', timestamp],
-            ['Approved Bookings', status_counts.get('approved', 0), 'status', timestamp],
-            ['Active Bookings', status_counts.get('active', 0), 'status', timestamp],
-            ['Completed Bookings', status_counts.get('completed', 0), 'status', timestamp],
-            ['Cancelled Bookings', status_counts.get('cancelled', 0), 'status', timestamp],
-            ['Rejected Bookings', status_counts.get('rejected', 0), 'status', timestamp],
-        ]
-        
-        print(f"Bookings data prepared: Total={total_bookings}, Status breakdown={status_counts}")
-        return csv_data
-        
-    except Exception as e:
-        print(f"ERROR: Failed to fetch bookings data: {e}")
-        raise
-
-def get_users_dashboard_data(users_table, timestamp):
-    """Get detailed users data for dashboard"""
-    try:
-        # Get total count
-        total_response = users_table.scan(Select='COUNT')
-        total_users = total_response.get('Count', 0)
-        
-        # For users, we can create additional metrics if needed
-        # For now, we'll create a simple structure that can be extended
-        csv_data = [
-            ['metric', 'value', 'category', 'timestamp'],
-            ['Total Users', total_users, 'overall', timestamp],
-            ['Active Users', total_users, 'status', timestamp],  # Placeholder - can be enhanced
-        ]
-        
-        print(f"Users data prepared: Total={total_users}")
-        return csv_data
-        
-    except Exception as e:
-        print(f"ERROR: Failed to fetch users data: {e}")
-        raise
-
-def get_sentiment_dashboard_data(feedback_table, timestamp):
-    """Get sentiment analysis data for dashboard from feedback table"""
-    try:
-        # Get total feedback count
-        total_response = feedback_table.scan(Select='COUNT')
-        total_feedback = total_response.get('Count', 0)
-        
-        # Initialize sentiment counters
-        positive_count = 0
-        negative_count = 0
-        neutral_count = 0
-        mixed_count = 0
-        no_sentiment_count = 0
-        
-        # Scan through feedback items to count sentiments
-        paginator = feedback_table.scan()
-        
-        if 'Items' in paginator:
-            for item in paginator['Items']:
-                sentiment = item.get('sentiment', {})
-                if isinstance(sentiment, dict) and 'Sentiment' in sentiment:
-                    sentiment_value = sentiment['Sentiment'].lower()
-                    if sentiment_value == 'positive':
-                        positive_count += 1
-                    elif sentiment_value == 'negative':
-                        negative_count += 1
-                    elif sentiment_value == 'neutral':
-                        neutral_count += 1
-                    elif sentiment_value == 'mixed':
-                        mixed_count += 1
-                    else:
-                        no_sentiment_count += 1
-                else:
-                    no_sentiment_count += 1
-        
-        # Calculate averages and percentages
-        average_rating = 0
-        if total_feedback > 0:
-            # Get average rating from feedback
-            ratings_sum = 0
-            ratings_count = 0
-            paginator = feedback_table.scan()
-            if 'Items' in paginator:
-                for item in paginator['Items']:
-                    if 'rating' in item:
-                        try:
-                            rating = float(item['rating'])
-                            ratings_sum += rating
-                            ratings_count += 1
-                        except (ValueError, TypeError):
-                            pass
+        # Use predefined headers if available, otherwise use discovered columns
+        if headers:
+            columns = headers
+            print(f"Using predefined headers for {table_type}: {columns}")
+        else:
+            columns = sorted(list(all_columns))
+            print(f"Using discovered columns for {table_type}: {columns}")
             
-            if ratings_count > 0:
-                average_rating = round(ratings_sum / ratings_count, 2)
+        print(f"Found {len(items)} records for {table_type}")
         
-        # Create CSV data for sentiment analysis dashboard
-        csv_data = [
-            ['metric', 'value', 'category', 'timestamp'],
-            ['Total Feedback', total_feedback, 'overall', timestamp],
-            ['Positive Sentiment', positive_count, 'sentiment', timestamp],
-            ['Negative Sentiment', negative_count, 'sentiment', timestamp],
-            ['Neutral Sentiment', neutral_count, 'sentiment', timestamp],
-            ['Mixed Sentiment', mixed_count, 'sentiment', timestamp],
-            ['No Sentiment Data', no_sentiment_count, 'sentiment', timestamp],
-            ['Average Rating', average_rating, 'rating', timestamp],
-            ['Positive Percentage', round((positive_count/total_feedback*100) if total_feedback > 0 else 0, 1), 'percentage', timestamp],
-            ['Negative Percentage', round((negative_count/total_feedback*100) if total_feedback > 0 else 0, 1), 'percentage', timestamp],
-        ]
+        # Create CSV data starting with headers
+        csv_data = [columns]
         
-        print(f"Sentiment data prepared: Total={total_feedback}, Positive={positive_count}, Negative={negative_count}, Neutral={neutral_count}, Mixed={mixed_count}, Avg Rating={average_rating}")
+        # Add all records as rows
+        for item in items:
+            row = []
+            for column in columns:
+                value = item.get(column, '')
+                
+                # Handle different DynamoDB data types
+                if isinstance(value, Decimal):
+                    value = float(value) if value % 1 != 0 else int(value)
+                elif isinstance(value, dict):
+                    value = json.dumps(value, cls=DecimalEncoder)
+                elif isinstance(value, list):
+                    value = json.dumps(value, cls=DecimalEncoder)
+                elif value is None:
+                    value = ''
+                else:
+                    value = str(value)
+                
+                row.append(value)
+            csv_data.append(row)
+        
+        print(f"Successfully prepared CSV data for {table_type}: {len(csv_data)-1} records with {len(columns)} columns")
         return csv_data
         
     except Exception as e:
-        print(f"ERROR: Failed to fetch sentiment data: {e}")
+        print(f"ERROR: Failed to export {table_type} table data: {e}")
+        print(traceback.format_exc())
         raise
 
 def upload_csv_to_s3(s3_client, bucket_name, file_name, csv_data):

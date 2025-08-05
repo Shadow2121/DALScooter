@@ -13,12 +13,12 @@ variable "user_pool_id" {
 
 variable "franchise_user_group_name" {
   description = "Name of franchise user group"
-  type       = string
+  type        = string
 }
 
 variable "customer_user_group_name" {
   description = "Name of customer user group"
-  type       = string
+  type        = string
 }
 
 variable "user_auth_table_arn" {
@@ -70,7 +70,7 @@ variable "booking_requests_queue_arn" {
 
 variable "booking_requests_queue_url" {
   description = "The URL of the SQS queue for booking requests."
-  type = string
+  type        = string
 }
 
 variable "feedback_export_bucket_arn" {
@@ -90,10 +90,14 @@ variable "notification_queue_arn" {
 
 variable "notification_queue_url" {
   description = "The URL of the SQS queue for notification."
-  type = string
+  type        = string
 }
+
+# BigQuery integration variables - REMOVED
+# Using manual BigQuery workflow instead of Lambda streaming
 
 variable "concern_table_arn" {
   description = "ARN of the Concern DynamoDB table."
-  type = string
+  type        = string
 }
+

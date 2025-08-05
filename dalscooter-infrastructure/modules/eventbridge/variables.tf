@@ -30,3 +30,14 @@ variable "export_dashboard_data_lambda_name" {
   description = "Name of the Lambda function that exports dashboard data to S3"
   type        = string
 }
+
+# BigQuery variables removed - using manual workflow
+# variable "stream_to_bigquery_lambda_arn" {
+#   description = "ARN of the Lambda function that streams data to BigQuery"
+#   type        = string
+# }
+
+# variable "stream_to_bigquery_lambda_name" {
+#   description = "Name of the Lambda function that streams data to BigQuery" 
+#   type        = string
+# }
