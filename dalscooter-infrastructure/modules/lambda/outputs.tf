@@ -72,6 +72,12 @@ output "export_dashboard_data_lambda" {
   value       = aws_lambda_function.export_dashboard_data_lambda
 }
 
+# BigQuery Lambda output removed - using manual workflow
+# output "stream_to_bigquery_lambda" {
+#   description = "The stream_to_bigquery Lambda function object."
+#   value       = aws_lambda_function.stream_to_bigquery_lambda
+# }
+
 output "reserve_booking_lambda" {
   description = "The reserve_booking Lambda function object."
   value       = aws_lambda_function.reserve_booking_lambda

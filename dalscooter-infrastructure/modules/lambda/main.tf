@@ -49,8 +49,8 @@ resource "aws_iam_role_policy" "auth_lambda_policy" {
         ]
       },
       {
-        Effect   = "Allow"
-        Action   = [
+        Effect = "Allow"
+        Action = [
           "cognito-idp:AdminAddUserToGroup",
           "cognito-idp:AdminGetUser",
           "cognito-idp:ListUsersInGroup"
@@ -443,6 +443,9 @@ resource "aws_lambda_function" "export_dashboard_data_lambda" {
   }
 }
 
+# Note: BigQuery streaming components removed 
+# Using manual BigQuery workflow with refresh_bigquery_data.sh script instead
+
 # NEW LAMBDA FUNCTIONS FOR BOOKING/RESERVATION MODULE
 
 
@@ -465,10 +468,10 @@ resource "aws_lambda_function" "reserve_booking_lambda" {
 
   environment {
     variables = {
-      BOOKINGS_TABLE_NAME = var.bookings_table_name
-      BIKES_TABLE_NAME    = var.bikes_table_name
-      BOOKING_REQUESTS_QUEUE_URL = var.booking_requests_queue_url 
-      NOTIFICATION_QUEUE_URL = var.notification_queue_url
+      BOOKINGS_TABLE_NAME        = var.bookings_table_name
+      BIKES_TABLE_NAME           = var.bikes_table_name
+      BOOKING_REQUESTS_QUEUE_URL = var.booking_requests_queue_url
+      NOTIFICATION_QUEUE_URL     = var.notification_queue_url
     }
   }
 
@@ -566,7 +569,7 @@ resource "aws_lambda_function" "get_booking_history_lambda" {
   environment {
     variables = {
       BOOKINGS_TABLE_NAME = var.bookings_table_name
-      BIKES_TABLE_NAME = var.bikes_table_name
+      BIKES_TABLE_NAME    = var.bikes_table_name
     }
   }
 
@@ -736,8 +739,8 @@ resource "aws_lambda_function" "process_booking_request_lambda" {
       BOOKINGS_TABLE_NAME                = var.bookings_table_name
       BIKES_TABLE_NAME                   = var.bikes_table_name
       SCHEDULED_STATUS_UPDATE_LAMBDA_ARN = aws_lambda_function.update_bike_status_on_schedule_lambda.arn
-      USER_POOL_ID        = var.user_pool_id  
-      NOTIFICATION_QUEUE_URL = var.notification_queue_url
+      USER_POOL_ID                       = var.user_pool_id
+      NOTIFICATION_QUEUE_URL             = var.notification_queue_url
     }
   }
 
