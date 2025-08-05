@@ -31,3 +31,7 @@ output "feedback_export_bucket_arn" {
   description = "ARN of the S3 bucket for feedback export."
   value       = module.s3.feedback_export_bucket_arn
 }
+
+output "identity_pool_id" {
+  value = module.cognito.identity_pool_id
+}
