@@ -755,6 +755,13 @@ resource "aws_lambda_event_source_mapping" "process_booking_request_sqs_trigger"
   # REMOVED: FIFO-specific attributes like batch_window and source_access_configuration
 }
 
+resource "aws_lambda_event_source_mapping" "notification_lambda_sqs_trigger" {
+  event_source_arn = var.notification_queue_arn
+  function_name    = aws_lambda_function.send_email.arn
+  batch_size       = 1 # Process one message at a time for simpler debugging/logic
+  enabled          = true
+}
+
 data "archive_file" "lambda_zip_update_bike_status_on_schedule" {
   type        = "zip"
   source_file = "${path.root}/lambda_functions/bikes/update_bike_status_on_schedule.py"
