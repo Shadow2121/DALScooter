@@ -25,3 +25,8 @@ output "customer_user_group_name" {
   description = "Name of customer user group"
   value       = aws_cognito_user_group.customer_group.name
 }
+
+output "identity_pool_id" {
+  description = "Cognito Identity Pool ID"
+  value       = aws_cognito_identity_pool.dalscooter_identity_pool.id
+}

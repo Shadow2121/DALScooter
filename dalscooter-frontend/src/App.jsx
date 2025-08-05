@@ -1,5 +1,5 @@
 import React from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation} from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { Amplify } from "aws-amplify";
 // import aws_exports from './aws-exports';
@@ -17,7 +17,7 @@ import AddBikePage from "./pages/AddBikePage";
 import EditBikePage from "./pages/EditBikePage";
 import AllBookingsPage from "./pages/AllBookingsPage";
 import AdminConcernsPage from "./pages/AdminConcersPage";
-
+import ChatBot from "./components/chatbot/Chatbot";
 // Global Navigation
 import Navbar from "./components/layout/Navbar";
 
@@ -60,6 +60,11 @@ const ProtectedRoute = ({
 };
 
 function App() {
+
+  const location = useLocation();
+  const hiddenChatbotRoutes = ["/login", "/register", "/verify", "/question", "/caesar"];
+  const shouldShowChatBot = !hiddenChatbotRoutes.includes(location.pathname);
+
   return (
     <AuthProvider>
       {/* Applied Tailwind classes for global layout */}
@@ -151,6 +156,7 @@ function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
+        {shouldShowChatBot && <ChatBot/>}
       </div>
     </AuthProvider>
   );
