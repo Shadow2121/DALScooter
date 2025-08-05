@@ -1,19 +1,22 @@
-import React from 'react';
-import PropTypes from 'prop-types';
+import React from "react";
+import PropTypes from "prop-types";
 
 const MessageBox = ({ message, type }) => {
   if (!message) return null;
 
-  const baseClasses = "p-3 mb-4 rounded-md text-sm font-medium";
+  const baseClasses = "p-4 mb-4 rounded-xl text-sm font-medium border";
   const typeClasses = {
-    error: "bg-red-100 text-red-700 border border-red-400",
-    success: "bg-green-100 text-green-700 border border-green-400",
-    info: "bg-blue-100 text-blue-700 border border-blue-400",
-    warning: "bg-yellow-100 text-yellow-700 border border-yellow-400",
+    error: "bg-red-900/20 text-red-300 border-red-500/30",
+    success: "bg-green-900/20 text-green-300 border-green-500/30",
+    info: "bg-blue-900/20 text-blue-300 border-blue-500/30",
+    warning: "bg-yellow-900/20 text-yellow-300 border-yellow-500/30",
   };
 
   return (
-    <div className={`${baseClasses} ${typeClasses[type || 'info']}`} role="alert">
+    <div
+      className={`${baseClasses} ${typeClasses[type || "info"]}`}
+      role="alert"
+    >
       {message}
     </div>
   );
@@ -21,7 +24,7 @@ const MessageBox = ({ message, type }) => {
 
 MessageBox.propTypes = {
   message: PropTypes.string,
-  type: PropTypes.oneOf(['error', 'success', 'info', 'warning']),
+  type: PropTypes.oneOf(["error", "success", "info", "warning"]),
 };
 
 export default MessageBox;

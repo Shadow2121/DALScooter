@@ -1,5 +1,5 @@
 import React from "react";
-import { Routes, Route, Navigate, useLocation} from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { Amplify } from "aws-amplify";
 // import aws_exports from './aws-exports';
@@ -60,105 +60,137 @@ const ProtectedRoute = ({
 };
 
 function App() {
-
   const location = useLocation();
-  const hiddenChatbotRoutes = ["/login", "/register", "/verify", "/question", "/caesar"];
+  const hiddenChatbotRoutes = [
+    "/login",
+    "/register",
+    "/verify",
+    "/question",
+    "/caesar",
+  ];
   const shouldShowChatBot = !hiddenChatbotRoutes.includes(location.pathname);
 
   return (
     <AuthProvider>
-      {/* Applied Tailwind classes for global layout */}
-      <div className="min-h-screen flex flex-col font-inter bg-gray-100">
-        <Navbar />
-        <main className="flex-grow w-full min-w-0 max-w-screen-xl mx-auto p-4">
-          <Routes>
-            {/* Public Routes */}
-            <Route path="/" element={<HomePage />} />
-
-            {/* Auth Routes - AuthPage will render AuthHandler internally */}
-            <Route path="/login" element={<AuthPage initialView="login" />} />
-            <Route
-              path="/register"
-              element={<AuthPage initialView="signup" />}
-            />
-            <Route path="/verify" element={<AuthPage initialView="verify" />} />
-            <Route
-              path="/question"
-              element={<AuthPage initialView="question" />}
-            />
-            <Route path="/caesar" element={<AuthPage initialView="caesar" />} />
-
-            {/* Dashboard Route - This is where authenticated users land */}
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
-
-            {/* Customer Protected Routes */}
-            <Route
-              path="/customer/my-bookings"
-              element={
-                <ProtectedRoute customerOnly={true}>
-                  <MyBookingsPage />
-                </ProtectedRoute>
-              }
-            />
-
-            {/* User Concerns */}
-            <Route
-              path="/user-concerns"
-              element={
-                <ProtectedRoute adminOnly={true}>
-                  <AdminConcernsPage />
-                </ProtectedRoute>
-              }
-            />
-
-            {/* Admin Protected Routes */}
-            <Route
-              path="/admin/bikes"
-              element={
-                <ProtectedRoute adminOnly={true}>
-                  <BikeManagementPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/bikes/new"
-              element={
-                <ProtectedRoute adminOnly={true}>
-                  <AddBikePage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/bikes/:bikeId/edit"
-              element={
-                <ProtectedRoute adminOnly={true}>
-                  <EditBikePage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/bookings/all"
-              element={
-                <ProtectedRoute adminOnly={true}>
-                  <AllBookingsPage />
-                </ProtectedRoute>
-              }
-            />
-
-            {/* Fallback for unknown routes */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </main>
-        {shouldShowChatBot && <ChatBot/>}
-      </div>
+      <AppContent shouldShowChatBot={shouldShowChatBot} />
     </AuthProvider>
+  );
+}
+
+// Separate component to use useLocation inside the Router context
+function AppContent({ shouldShowChatBot }) {
+  const location = useLocation();
+
+  // Auth pages that should not show navbar
+  const authRoutes = ["/login", "/register", "/verify", "/question", "/caesar"];
+  const showNavbar = !authRoutes.includes(location.pathname);
+
+  return (
+    <div className="min-h-screen flex flex-col font-inter relative">
+      {showNavbar && <Navbar />}
+      <main
+        className={
+          showNavbar ? "flex-grow w-full min-w-0" : "w-full min-h-screen"
+        }
+      >
+        <Routes>
+          {/* Public Routes */}
+          <Route path="/" element={<HomePage />} />
+
+          {/* Auth Routes - AuthPage will render AuthHandler internally */}
+          <Route path="/login" element={<AuthPage initialView="login" />} />
+          <Route path="/register" element={<AuthPage initialView="signup" />} />
+          <Route path="/verify" element={<AuthPage initialView="verify" />} />
+          <Route
+            path="/question"
+            element={<AuthPage initialView="question" />}
+          />
+          <Route path="/caesar" element={<AuthPage initialView="caesar" />} />
+
+          {/* Dashboard Route - This is where authenticated users land */}
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <div className="max-w-screen-xl mx-auto p-4">
+                  <AuthPage initialView="dashboard" />
+                </div>
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Customer Protected Routes */}
+          <Route
+            path="/customer/my-bookings"
+            element={
+              <ProtectedRoute customerOnly={true}>
+                <div className="max-w-screen-xl mx-auto p-4">
+                  <MyBookingsPage />
+                </div>
+              </ProtectedRoute>
+            }
+          />
+
+          {/* User Concerns */}
+          <Route
+            path="/user-concerns"
+            element={
+              <ProtectedRoute adminOnly={true}>
+                <div className="max-w-screen-xl mx-auto p-4">
+                  <AdminConcernsPage />
+                </div>
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Admin Protected Routes */}
+          <Route
+            path="/admin/bikes"
+            element={
+              <ProtectedRoute adminOnly={true}>
+                <div className="max-w-screen-xl mx-auto p-4">
+                  <BikeManagementPage />
+                </div>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/bikes/new"
+            element={
+              <ProtectedRoute adminOnly={true}>
+                <div className="max-w-screen-xl mx-auto p-4">
+                  <AddBikePage />
+                </div>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/bikes/:bikeId/edit"
+            element={
+              <ProtectedRoute adminOnly={true}>
+                <div className="max-w-screen-xl mx-auto p-4">
+                  <EditBikePage />
+                </div>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/bookings/all"
+            element={
+              <ProtectedRoute adminOnly={true}>
+                <div className="max-w-screen-xl mx-auto p-4">
+                  <AllBookingsPage />
+                </div>
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Fallback for unknown routes */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+      {shouldShowChatBot && <ChatBot />}
+    </div>
   );
 }
 
