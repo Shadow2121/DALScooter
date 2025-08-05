@@ -3,9 +3,10 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import MessageBox from '../components/shared/MessageBox';
 import UpdateBookingModal from '../components/bookings/UpdateBookingModal';
+import ConcernModal from '../model/ConcernModal';
 
 const MyBookingsPage = () => {
-  const { isAuthenticated, isCustomer, isLoading: authLoading } = useAuth();
+  const { isAuthenticated, isCustomer, isLoading: authLoading} = useAuth();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -13,6 +14,8 @@ const MyBookingsPage = () => {
   const [accessCodeModal, setAccessCodeModal] = useState({ show: false, code: '', error: '' });
   const [cancelConfirmationModal, setCancelConfirmationModal] = useState({ show: false, bookingRefCode: null, message: '' });
   const [updateBookingModal, setUpdateBookingModal] = useState({ show: false, bookingToUpdate: null });
+  const [concernModal, setConcernModal] = useState(false);
+  const [selectedBooking, setSelectedBooking] = useState({});
 
   const fetchMyBookings = useCallback(async () => {
     setLoading(true);
@@ -140,7 +143,7 @@ const MyBookingsPage = () => {
                 */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Status</th>{/*
                 */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Rate per Hour</th>{/* NEW HEADER
                 */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Total Cost</th>{/* NEW HEADER
-                */}<th className="py-3 px-4 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Actions</th>{/*
+                */}<th className="py-3 px-4 text-center text-sm font-semibold text-gray-600 uppercase tracking-wider border-b">Actions</th>{/*
               */}</tr>
             </thead>
             <tbody>
@@ -193,16 +196,19 @@ const MyBookingsPage = () => {
                     <td className="py-3 px-4 text-sm text-gray-700">
                       ${totalCost} {/* NEW COLUMN */}
                     </td>
-                    <td className="py-3 px-4 text-sm space-x-2">{/* Added comment here */}
-                      {/* Get Access Code Button */}
+                    <td className="py-3 px-4 text-sm space-x-8">
+
+                      <div className= 'flex space-x-2'>
+                        {/* Get Access Code Button */}
                       {(booking.status === 'approved' || booking.status === 'active') && (
-                        <button
-                          onClick={() => handleGetAccessCode(booking.bookingReferenceCode)}
-                          className="bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-bold py-1 px-2 rounded-md transition-colors"
-                        >
-                          Get Code
-                        </button>
-                      )}{/* Added comment here */}
+                          <button
+                            onClick={() => handleGetAccessCode(booking.bookingReferenceCode)}
+                            className="bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-bold py-1 px-2 rounded-md transition-colors"
+                          >
+                            Get Code
+                          </button>
+                      )}
+                
                       {/* Cancel Booking Button */}
                       {(booking.status === 'pending_approval' || booking.status === 'approved') && (
                         <button
@@ -211,16 +217,27 @@ const MyBookingsPage = () => {
                         >
                           Cancel
                         </button>
-                      )}{/* Added comment here */}
-                      {/* Update Booking Button */}
+                      )}
+                      
                       {(booking.status === 'pending_approval' || booking.status === 'approved') && (
                         <button
                           onClick={() => handleOpenUpdateModal(booking)}
                           className="bg-gray-500 hover:bg-gray-600 text-white text-xs font-bold py-1 px-2 rounded-md transition-colors"
                         >
                           Update
-                        </button>
-                      )}{/* Added comment here */}
+                        </button> 
+                      )}
+                      </div>
+
+                      <button
+                        className="mt-2 text-blue-600 hover:underline"
+                        onClick={() => {
+                          setSelectedBooking(booking)
+                          setConcernModal(true)
+                        }}
+                      >
+                        View Messages / Raise Concern
+                      </button>
                     </td>
                   </tr>
                 );
@@ -229,6 +246,14 @@ const MyBookingsPage = () => {
           </table>
         </div>
       )}
+
+
+      {concernModal && <ConcernModal 
+      bookingId={selectedBooking.bookingReferenceCode} 
+      onClose={() => {
+        setSelectedBooking({})
+        setConcernModal(false)
+      }} />}
 
       {/* Access Code Modal */}
       {accessCodeModal.show && (

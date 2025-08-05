@@ -1286,6 +1286,7 @@ resource "aws_api_gateway_deployment" "dals_api_deployment" {
     aws_api_gateway_integration.raise_concern_integration,
     aws_api_gateway_integration.get_all_concerns_integration,
     aws_api_gateway_integration.resolve_concern_integration,
+    aws_api_gateway_integration.get_concerns_by_bookingId_integration,
 
     # CORS integrations added below
     aws_api_gateway_integration.options_integration_bikes,
@@ -1303,6 +1304,9 @@ resource "aws_api_gateway_deployment" "dals_api_deployment" {
     aws_api_gateway_integration.options_integration_bookings_all,
     aws_api_gateway_integration.options_integration_access_code,
     aws_api_gateway_integration.options_integration_bikes_all,
+    aws_api_gateway_integration.admin_concerns_options_integration,
+    aws_api_gateway_integration.concern_options_integration,
+    aws_api_gateway_integration.resolve_concern_options_integration
   ]
 
   rest_api_id = aws_api_gateway_rest_api.dals_api.id
@@ -1347,6 +1351,8 @@ resource "aws_api_gateway_deployment" "dals_api_deployment" {
       aws_api_gateway_method.get_all_concerns_get_method,
       aws_api_gateway_integration.resolve_concern_integration,
       aws_api_gateway_method.resolve_concern_post_method,
+      aws_api_gateway_integration.get_concerns_by_bookingId_integration,
+      aws_api_gateway_method.get_concerns_by_bookingId_get_method,
 
       # Include OPTIONS methods in triggers to force redeployment when CORS changes
       aws_api_gateway_method.options_method_bikes,
@@ -1364,6 +1370,9 @@ resource "aws_api_gateway_deployment" "dals_api_deployment" {
       aws_api_gateway_method.options_method_bookings_all,
       aws_api_gateway_method.options_method_access_code,
       aws_api_gateway_method.options_method_bikes_all,
+      aws_api_gateway_method.concern_options_method,
+      aws_api_gateway_method.admin_concerns_options_method,
+      aws_api_gateway_method.resolve_concern_options_method
     ]))
   }
 
@@ -1440,6 +1449,34 @@ resource "aws_lambda_permission" "get_all_concerns_api_gateway_permission" {
   source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/GET/admin/concerns"
 }
 
+# /concern/bookingId?{$bookingId}
+resource "aws_api_gateway_method" "get_concerns_by_bookingId_get_method" {
+  rest_api_id   = aws_api_gateway_rest_api.dals_api.id
+  resource_id   = aws_api_gateway_resource.concern_resource.id
+  http_method   = "GET"
+  authorization = "COGNITO_USER_POOLS"
+  authorizer_id = aws_api_gateway_authorizer.cognito_authorizer.id
+  api_key_required = false
+  request_models = {}
+}
+
+resource "aws_api_gateway_integration" "get_concerns_by_bookingId_integration" {
+  rest_api_id             = aws_api_gateway_rest_api.dals_api.id
+  resource_id             = aws_api_gateway_resource.concern_resource.id
+  http_method             = aws_api_gateway_method.get_concerns_by_bookingId_get_method.http_method
+  integration_http_method = "POST"
+  type                    = "AWS_PROXY"
+  uri                     = var.get_concerns_by_bookingId.invoke_arn
+}
+
+resource "aws_lambda_permission" "get_concerns_by_bookingId_api_gateway_permission" {
+  statement_id  = "AllowAPIGatewayInvokeGetConcernsByBookingId"
+  action        = "lambda:InvokeFunction"
+  function_name = var.get_concerns_by_bookingId.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/GET/concern"
+}
+
 # /admin/concerns/resolve resource
 resource "aws_api_gateway_resource" "admin_concern_resolve_resource" {
   rest_api_id = aws_api_gateway_rest_api.dals_api.id
@@ -1473,6 +1510,148 @@ resource "aws_lambda_permission" "resolve_concern_api_gateway_permission" {
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_api_gateway_rest_api.dals_api.execution_arn}/*/POST/admin/concerns/resolve"
 }
+
+
+# OPTIONS Config for Concer Lambdas
+
+resource "aws_api_gateway_method" "concern_options_method" {
+  rest_api_id   = aws_api_gateway_rest_api.dals_api.id
+  resource_id   = aws_api_gateway_resource.concern_resource.id
+  http_method   = "OPTIONS"
+  authorization = "NONE"
+}
+
+resource "aws_api_gateway_integration" "concern_options_integration" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  resource_id = aws_api_gateway_resource.concern_resource.id
+  http_method = aws_api_gateway_method.concern_options_method.http_method
+  type        = "MOCK"
+  request_templates = {
+    "application/json" = "{\"statusCode\": 200}"
+  }
+}
+
+resource "aws_api_gateway_integration_response" "concern_options_integration_response" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  resource_id = aws_api_gateway_resource.concern_resource.id
+  http_method = aws_api_gateway_method.concern_options_method.http_method
+  status_code = "200"
+
+  response_parameters = {
+    "method.response.header.Access-Control-Allow-Headers" = "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'",
+    "method.response.header.Access-Control-Allow-Methods" = "'POST,GET,OPTIONS'",
+    "method.response.header.Access-Control-Allow-Origin"  = "'*'"
+  }
+   depends_on = [
+    aws_api_gateway_integration.concern_options_integration
+  ]
+}
+
+resource "aws_api_gateway_method_response" "concern_options_method_response" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  resource_id = aws_api_gateway_resource.concern_resource.id
+  http_method = aws_api_gateway_method.concern_options_method.http_method
+  status_code = "200"
+
+  response_parameters = {
+    "method.response.header.Access-Control-Allow-Headers" = true,
+    "method.response.header.Access-Control-Allow-Methods" = true,
+    "method.response.header.Access-Control-Allow-Origin"  = true
+  }
+}
+
+resource "aws_api_gateway_method" "admin_concerns_options_method" {
+  rest_api_id   = aws_api_gateway_rest_api.dals_api.id
+  resource_id   = aws_api_gateway_resource.admin_concern_resource.id
+  http_method   = "OPTIONS"
+  authorization = "NONE"
+}
+
+resource "aws_api_gateway_integration" "admin_concerns_options_integration" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  resource_id = aws_api_gateway_resource.admin_concern_resource.id
+  http_method = aws_api_gateway_method.admin_concerns_options_method.http_method
+  type        = "MOCK"
+  request_templates = {
+    "application/json" = "{\"statusCode\": 200}"
+  }
+}
+
+resource "aws_api_gateway_integration_response" "admin_concerns_options_integration_response" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  resource_id = aws_api_gateway_resource.admin_concern_resource.id
+  http_method = aws_api_gateway_method.admin_concerns_options_method.http_method
+  status_code = "200"
+
+  response_parameters = {
+    "method.response.header.Access-Control-Allow-Headers" = "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'",
+    "method.response.header.Access-Control-Allow-Methods" = "'GET,OPTIONS'",
+    "method.response.header.Access-Control-Allow-Origin"  = "'*'"
+  }
+  depends_on = [
+    aws_api_gateway_integration.admin_concerns_options_integration
+  ]
+}
+
+resource "aws_api_gateway_method_response" "admin_concerns_options_method_response" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  resource_id = aws_api_gateway_resource.admin_concern_resource.id
+  http_method = aws_api_gateway_method.admin_concerns_options_method.http_method
+  status_code = "200"
+
+  response_parameters = {
+    "method.response.header.Access-Control-Allow-Headers" = true,
+    "method.response.header.Access-Control-Allow-Methods" = true,
+    "method.response.header.Access-Control-Allow-Origin"  = true
+  }
+}
+
+resource "aws_api_gateway_method" "resolve_concern_options_method" {
+  rest_api_id   = aws_api_gateway_rest_api.dals_api.id
+  resource_id   = aws_api_gateway_resource.admin_concern_resolve_resource.id
+  http_method   = "OPTIONS"
+  authorization = "NONE"
+}
+
+resource "aws_api_gateway_integration" "resolve_concern_options_integration" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  resource_id = aws_api_gateway_resource.admin_concern_resolve_resource.id
+  http_method = aws_api_gateway_method.resolve_concern_options_method.http_method
+  type        = "MOCK"
+  request_templates = {
+    "application/json" = "{\"statusCode\": 200}"
+  }
+}
+
+resource "aws_api_gateway_integration_response" "resolve_concern_options_integration_response" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  resource_id = aws_api_gateway_resource.admin_concern_resolve_resource.id
+  http_method = aws_api_gateway_method.resolve_concern_options_method.http_method
+  status_code = "200"
+
+  response_parameters = {
+    "method.response.header.Access-Control-Allow-Headers" = "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'",
+    "method.response.header.Access-Control-Allow-Methods" = "'POST,OPTIONS'",
+    "method.response.header.Access-Control-Allow-Origin"  = "'*'"
+  }
+  depends_on = [
+    aws_api_gateway_integration.resolve_concern_options_integration
+  ]
+}
+
+resource "aws_api_gateway_method_response" "resolve_concern_options_method_response" {
+  rest_api_id = aws_api_gateway_rest_api.dals_api.id
+  resource_id = aws_api_gateway_resource.admin_concern_resolve_resource.id
+  http_method = aws_api_gateway_method.resolve_concern_options_method.http_method
+  status_code = "200"
+
+  response_parameters = {
+    "method.response.header.Access-Control-Allow-Headers" = true,
+    "method.response.header.Access-Control-Allow-Methods" = true,
+    "method.response.header.Access-Control-Allow-Origin"  = true
+  }
+}
+
 
 # API Gateway Stage (EXISTING)
 # resource "aws_api_gateway_stage" "dals_api_stage" { ... }

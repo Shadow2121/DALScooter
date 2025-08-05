@@ -15,6 +15,7 @@ import BikeManagementPage from "./pages/BikeManagementPage";
 import AddBikePage from "./pages/AddBikePage";
 import EditBikePage from "./pages/EditBikePage";
 import AllBookingsPage from "./pages/AllBookingsPage";
+import AdminConcernsPage from "./pages/AdminConcersPage";
 
 // Global Navigation
 import Navbar from "./components/layout/Navbar";
@@ -97,6 +98,16 @@ function App() {
               element={
                 <ProtectedRoute customerOnly={true}>
                   <MyBookingsPage />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* User Concerns */}
+            <Route
+              path="/user-concerns"
+              element={
+                <ProtectedRoute adminOnly={true}>
+                  <AdminConcernsPage />
                 </ProtectedRoute>
               }
             />

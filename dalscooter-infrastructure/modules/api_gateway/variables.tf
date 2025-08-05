@@ -96,6 +96,11 @@ variable "get_all_concerns_lambda" {
   type = any
 }
 
+variable "get_concerns_by_bookingId" {
+  description = "The Lambda function for getting concerns by bookingId."
+  type = any
+}
+
 variable "resolve_concern_lambda" {
   description = "The Lambda function for resolving a user concern."
   type = any

@@ -671,6 +671,27 @@ resource "aws_lambda_function" "get_all_concerns_lambda" {
   }
 }
 
+data "archive_file" "lambda_zip_get_concerns_by_bookingId" {
+  type        = "zip"
+  source_file = "${path.root}/lambda_functions/concern/get_concerns_by_bookingId.py"
+  output_path = "${path.root}/lambda_functions/build/concern/get_concerns_by_bookingId.zip"
+}
+
+resource "aws_lambda_function" "get_concerns_by_bookingId_lambda" {
+  function_name    = "dals_get_concerns_by_bookingId"
+  handler          = "get_concerns_by_bookingId.lambda_handler"
+  runtime          = "python3.11"
+  filename         = data.archive_file.lambda_zip_get_concerns_by_bookingId.output_path
+  source_code_hash = data.archive_file.lambda_zip_get_concerns_by_bookingId.output_base64sha256
+  timeout          = 30
+  memory_size      = 128
+  role             = aws_iam_role.auth_lambda_exec_role.arn
+
+  tags = {
+    Name = "dals_get_concerns_by_bookingId"
+  }
+}
+
 
 data "archive_file" "lambda_zip_resolve_concern" {
   type        = "zip"

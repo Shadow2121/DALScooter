@@ -74,6 +74,7 @@ module "api_gateway" {
   get_all_concerns_lambda         = module.lambda.get_all_concerns_lambda
   raise_concern_lambda            = module.lambda.raise_concern_lambda
   resolve_concern_lambda          = module.lambda.resolve_concern_lambda
+  get_concerns_by_bookingId       = module.lambda.get_concerns_by_bookingId 
 }
 
 module "s3" {
