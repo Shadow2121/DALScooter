@@ -48,7 +48,7 @@ resource "aws_s3_bucket_cors_configuration" "feedback_export_cors" {
   cors_rule {
     allowed_headers = ["*"]
     allowed_methods = ["GET"]
-    allowed_origins = ["*"] # For production, consider restricting to specific domains
+    allowed_origins = ["*"]
     expose_headers  = ["ETag"]
     max_age_seconds = 3000
   }
