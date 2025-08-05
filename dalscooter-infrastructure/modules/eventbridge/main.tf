@@ -1,11 +1,11 @@
 # modules/eventbridge/main.tf
 # Configures EventBridge rules and targets for scheduled Lambda functions and other automated tasks
 
-# Feedback export to S3 for Looker Studio integration every 3 minutes
+# Feedback export to S3 for Looker Studio integration every 5 minutes
 resource "aws_cloudwatch_event_rule" "hourly_feedback_export" {
-  name                = "feedback-export-3min"
-  description         = "Trigger feedback export Lambda every 3 minutes for Looker Studio dashboard updates"
-  schedule_expression = "rate(3 minutes)"
+  name                = "feedback-export-hourly"
+  description         = "Trigger feedback export Lambda every 5 minutes for Looker Studio dashboard updates"
+  schedule_expression = "rate(5 minutes)"
 }
 
 resource "aws_cloudwatch_event_target" "feedback_export_target" {
@@ -22,11 +22,11 @@ resource "aws_lambda_permission" "allow_cloudwatch_to_call_export_feedback" {
   source_arn    = aws_cloudwatch_event_rule.hourly_feedback_export.arn
 }
 
-# Feedback sentiment analysis using AWS Comprehend every 3 minutes
+# Feedback sentiment analysis using AWS Comprehend every 5 minutes
 resource "aws_cloudwatch_event_rule" "hourly_feedback_sentiment_analysis" {
-  name                = "feedback-sentiment-analysis-3min"
-  description         = "Trigger sentiment analysis Lambda every 3 minutes for feedback data"
-  schedule_expression = "rate(3 minutes)"
+  name                = "feedback-sentiment-analysis-hourly"
+  description         = "Trigger sentiment analysis Lambda every 5 minutes for feedback data"
+  schedule_expression = "rate(5 minutes)"
 }
 
 resource "aws_cloudwatch_event_target" "feedback_sentiment_analysis_target" {
@@ -43,11 +43,11 @@ resource "aws_lambda_permission" "allow_cloudwatch_to_call_analyze_sentiment" {
   source_arn    = aws_cloudwatch_event_rule.hourly_feedback_sentiment_analysis.arn
 }
 
-# Dashboard data export to S3 for BI tools every 3 minutes
+# Dashboard data export to S3 for BI tools every 5 minutes
 resource "aws_cloudwatch_event_rule" "hourly_dashboard_export" {
-  name                = "dashboard-export-3min"
-  description         = "Trigger dashboard export Lambda every 3 minutes for BI tool updates"
-  schedule_expression = "rate(3 minutes)"
+  name                = "dashboard-export-hourly"
+  description         = "Trigger dashboard export Lambda every 5 minutes for BI tool updates"
+  schedule_expression = "rate(5 minutes)"
 }
 
 resource "aws_cloudwatch_event_target" "dashboard_export_target" {

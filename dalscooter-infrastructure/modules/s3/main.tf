@@ -2,7 +2,8 @@
 # S3 bucket for feedback CSV export for Looker Studio integration
 
 resource "aws_s3_bucket" "feedback_export" {
-  bucket = "dalscooter-feedback-export-${var.environment}-${formatdate("YYYYMMDDhhmmss", timestamp())}"
+  # Use a fixed bucket name for GCP integration compatibility
+  bucket = "dalscooter-feedback-export-b00988337"
 
   tags = {
     Project = "DALScooter"

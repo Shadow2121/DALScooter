@@ -824,7 +824,7 @@ resource "aws_lambda_function" "check_and_complete_bookings_lambda" {
 # NEW: EventBridge Rule for recurring check_and_complete_bookings
 resource "aws_cloudwatch_event_rule" "check_and_complete_bookings_rule" {
   name                = "dals-check-and-complete-bookings-rule"
-  schedule_expression = "rate(15 minutes)" # User-defined schedule
+  schedule_expression = "rate(5 minutes)" # User-defined schedule
   state               = "ENABLED"
 
   tags = {
