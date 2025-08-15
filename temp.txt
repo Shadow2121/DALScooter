@@ -1,0 +1,22 @@
+FUNCTION reserve_booking(request_data):
+    // 1. Initial validation
+    IF request_data.start_time IS IN THE PAST:
+        RETURN error("Booking time is in the past.")
+
+    // 2. Check for booking conflicts
+ existing_bookings = query_dynamodb_for_bookings(request_data.bike_id, request_data.start_time, request_data.end_time)
+    IF existing_bookings IS NOT EMPTY:
+        RETURN error("This time slot is already booked.")
+
+    // 3. Publish message to SQS queue for asynchronous processing
+    booking_message = {
+        "booking_id": generate_unique_id(),
+        "customer_id": request_data.customer_id,
+        "bike_id": request_data.bike_id,
+        "start_time": request_data.start_time,
+        "end_time": request_data.end_time
+    }
+    publish_to_sqs(queue_name="bookingQueue", message=booking_message)
+
+    // 4. Return success message
+    RETURN success("Booking request submitted for processing.")
